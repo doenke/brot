@@ -20,7 +20,8 @@ jobs:
           fetch-depth: 0
       - id: v
         run: echo "app=$(node scripts/version.mjs app)" >> "$GITHUB_OUTPUT"
-      - run: echo "Brot-Timer: ${{ steps.v.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
+      - run: |
+          echo "Brot-Timer: ${{ steps.v.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
 
   test:
     runs-on: ubuntu-latest
@@ -89,4 +90,5 @@ jobs:
           build-args: APP_VERSION=${{ needs.version.outputs.app }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - run: echo "Image: ghcr.io/${{ github.repository }}:${{ needs.version.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
+      - run: |
+          echo "Image: ghcr.io/${{ github.repository }}:${{ needs.version.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
