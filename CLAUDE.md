@@ -25,6 +25,9 @@ in GitHub-Releases, installiert mit Obtainium.
 - `./gradlew --no-daemon -q testDebugUnitTest assembleDebug` (und `assembleRelease` für R8).
   Maven Central antwortet manchmal mit 429 – dann einfach wiederholen.
 - Kein Emulator (kein KVM). Logik in reinem Kotlin halten und mit JUnit testen (`app/src/test`).
+- Oberfläche ansehen: `ScreenshotTest` (Robolectric, native Grafik) schreibt PNGs nach
+  `app/build/screenshots/` (Handy und Tablet quer). Neue Bildschirme dort mit Beispieldaten ergänzen;
+  dafür die zustandslosen Teile `internal` statt `private` machen.
 
 ## Versionierung (x.yy.zzz)
 
@@ -41,17 +44,25 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 
 ## Landkarte (`app/src/main/java/de/kanonenwiese/brot`)
 
-- `MainActivity.kt` – Compose, einfache Bildschirm-Umschaltung.
+- `MainActivity.kt` – Compose mit Navigation (typsichere Routen `HomeRoute`, `RecipeRoute`, `PlanEditorRoute`,
+  `SettingsRoute`). `BrotApp.kt` hält die Singletons (`settings`, `mealie`), in Compose über `app()`.
 - `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`), Token über
   `data/SecretBox.kt` (Android-Keystore, AES-GCM; `secrets.preferences_pb` ist vom Backup ausgenommen).
 - `mealie/MealieClient.kt` – REST mit `HttpURLConnection` + kotlinx.serialization, nur https,
-  deutsche Fehlermeldungen (`MealieException`).
-- `ui/` – `HomeScreen`, `SettingsScreen`, `Common.kt`, `theme/`.
+  deutsche Fehlermeldungen (`MealieException`). Brotrezepte = Tag **oder** Kategorie (zwei Abfragen,
+  vereinigt). `savePlan` liest das Rezept frisch und schickt `PATCH /api/recipes/{slug}` mit allen Extras
+  (übrige Extras bleiben erhalten). `mealie/Models.kt` – Rezept-Modelle, `extrasWithPlan`.
+- `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
+- `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
+  Minuten), Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
+  `plan/PlanDraft.kt` – Editor-Formular ↔ Plan.
+- `ui/` – `RecipeListScreen`, `RecipeScreen` (Plan-Übersicht `PlanSummary`), `PlanEditorScreen`
+  (ab 840 dp Breite zweispaltig mit den Mealie-Anweisungen), `SettingsScreen`, `Common.kt`, `theme/`.
 
 ## Geplant (Reihenfolge)
 
-1. Mealie: Rezeptliste (Tag/Kategorie), Backplan als JSON-String in `extras.brot_timer` (Mealie speichert
-   Extras als Text; beim Speichern die übrigen Extras erhalten), Editor mit Mealie-Anweisungen daneben.
+1. ~~Mealie: Rezeptliste, Backplan in `extras.brot_timer`, Editor~~ (erledigt; Speichern per PATCH ist
+   noch nicht gegen ein echtes Mealie getestet).
 2. Planungsansicht: Start/Fertig, Schieberegler ±12 h im 15-min-Raster, Wartezeiten dehnen, Nachtruhe rot,
    ausgewählte Gerätekalender (CalendarContract, nur lesen) als Termine daneben.
 3. Wecker (AlarmManager, exakte Alarme, nach Neustart neu setzen), Benachrichtigung mit „Erledigt“/„+15 min“.

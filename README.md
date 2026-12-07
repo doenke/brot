@@ -25,7 +25,7 @@ Vorteig ansetzen musst.
 - **Ein Backplan je Rezept** – Schritt für Schritt: was du tust und wie lange, und wie lange
   danach gewartet wird, mit Spanne („Stockgare 2–4 Stunden, ideal 3“). Der Plan liegt im Rezept
   in Mealie, damit ihn alle nutzen können; den Editor dafür hat die App, mit den
-  Mealie-Anweisungen als Vorlage daneben. *(in Arbeit)*
+  Mealie-Anweisungen als Vorlage daneben – auf dem Tablet nebeneinander.
 - **Schieben statt rechnen** – Start verschieben oder sagen, wann das Brot fertig sein soll.
   Wartezeiten innerhalb ihrer Spanne dehnen oder kürzen. Die Nacht siehst du als dunkle Bänder,
   ein Handgriff in deiner Nachtruhe wird rot. *(in Arbeit)*
@@ -71,9 +71,19 @@ anlegen.
 Ebenfalls in den *Einstellungen*: von wann bis wann du keine Handgriffe willst, Standard 23 bis
 7 Uhr.
 
-### 3. Rezept wählen und planen *(in Arbeit)*
+### 3. Backplan anlegen
 
-### 4. Backen *(in Arbeit)*
+Auf der Startseite stehen alle Rezepte mit dem Tag oder der Kategorie „brot“ (in den
+Einstellungen änderbar). Rezept antippen → *Backplan anlegen*. Mit *Aus den Mealie-Schritten
+vorbelegen* bekommst du je Anweisung einen Schritt als Startpunkt. Für jeden Handgriff trägst du
+ein, wie lange er dauert, und ob danach gewartet wird: Name der Wartezeit („Stockgare“), dazu
+Minimum, ideal und Maximum. Zeiten gehen als `45`, `1:30` oder `2h`; Minimum und Maximum leer
+lassen heißt feste Wartezeit. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
+Angaben des Rezepts bleiben unangetastet.
+
+### 4. Planen *(in Arbeit)*
+
+### 5. Backen *(in Arbeit)*
 
 ## Was Brot-Timer nicht kann
 

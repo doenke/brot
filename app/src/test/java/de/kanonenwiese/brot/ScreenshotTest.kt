@@ -1,0 +1,117 @@
+package de.kanonenwiese.brot
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.kanonenwiese.brot.mealie.Ingredient
+import de.kanonenwiese.brot.mealie.Instruction
+import de.kanonenwiese.brot.mealie.Recipe
+import de.kanonenwiese.brot.mealie.RecipeSummary
+import de.kanonenwiese.brot.plan.BakePlan
+import de.kanonenwiese.brot.plan.PlanDraft
+import de.kanonenwiese.brot.plan.PlanStep
+import de.kanonenwiese.brot.plan.Wait
+import de.kanonenwiese.brot.ui.BrotCard
+import de.kanonenwiese.brot.ui.BrotTopBar
+import de.kanonenwiese.brot.ui.InstructionsCard
+import de.kanonenwiese.brot.ui.PlanSummary
+import de.kanonenwiese.brot.ui.RecipeTile
+import de.kanonenwiese.brot.ui.StepList
+import de.kanonenwiese.brot.ui.theme.BrotTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders screens on the JVM and writes PNGs to app/build/screenshots – a look at the UI without an
+ * emulator. Not a pixel comparison: the test only fails if rendering crashes.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val plan = BakePlan(
+        steps = listOf(
+            PlanStep("Vorteig ansetzen", 10, Wait("Vorteig reift", 720, 900, 960, 30)),
+            PlanStep("Hauptteig kneten", 15, Wait("Stockgare", 120, 180, 240)),
+            PlanStep("Formen", 10, Wait("Stückgare", 60, 60, 60)),
+            PlanStep("Backen", 45),
+        ),
+    )
+    private val recipe = Recipe(
+        id = "r1",
+        slug = "roggenmischbrot",
+        name = "Roggenmischbrot",
+        recipeIngredient = listOf(Ingredient("300 g Roggenmehl 1150"), Ingredient("200 g Weizenmehl 1050"), Ingredient("12 g Salz")),
+        recipeInstructions = listOf(
+            Instruction(text = "Roggenmehl, Wasser und Anstellgut verrühren. 15 Stunden bei Raumtemperatur reifen lassen."),
+            Instruction(title = "Hauptteig", text = "Alle Zutaten 8 Minuten kneten, dann 2–3 Stunden gehen lassen."),
+            Instruction(text = "Rund formen und im Gärkorb eine Stunde gehen lassen. Bei 250 °C 45 Minuten backen."),
+        ),
+    )
+
+    private fun shoot(name: String, content: @Composable () -> Unit) {
+        compose.setContent { BrotTheme { Box(Modifier.background(MaterialTheme.colorScheme.background)) { content() } } }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun recipeList() = shoot("rezepte") {
+        Scaffold(topBar = { BrotTopBar("Brot-Timer") }) { p ->
+            Column(Modifier.padding(p).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf("Roggenmischbrot" to "Kräftig, mit Sauerteig", "Baguette" to null, "Dinkelvollkornbrot mit Saaten" to "Über Nacht im Kühlschrank")
+                    .forEach { (n, d) -> RecipeTile(RecipeSummary(id = n, slug = n, name = n, description = d)) {} }
+            }
+        }
+    }
+
+    @Test
+    fun planSummary() = shoot("plan") {
+        Scaffold(topBar = { BrotTopBar("Roggenmischbrot", onBack = {}) }) { p ->
+            Column(Modifier.padding(p).padding(16.dp)) { BrotCard(title = "Backplan") { PlanSummary(plan) } }
+        }
+    }
+
+    @Test
+    fun editorPhone() = shoot("editor-handy") {
+        val drafts = mutableStateListOf(*PlanDraft.from(plan).toTypedArray())
+        Scaffold(topBar = { BrotTopBar("Backplan: Roggenmischbrot", onBack = {}) }) { p ->
+            Box(Modifier.padding(p)) { StepList(drafts, recipe, emptyList(), null, showInstructions = true, onDelete = {}) }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun editorTablet() = shoot("editor-tablet") {
+        val drafts = mutableStateListOf(*PlanDraft.from(plan).toTypedArray())
+        Scaffold(topBar = { BrotTopBar("Backplan: Roggenmischbrot", onBack = {}) }) { p ->
+            Row(Modifier.padding(p).fillMaxSize()) {
+                Box(Modifier.weight(1.2f)) { StepList(drafts, recipe, emptyList(), null, showInstructions = false, onDelete = {}) }
+                Column(Modifier.weight(1f).padding(16.dp)) { InstructionsCard(recipe) }
+            }
+        }
+    }
+}

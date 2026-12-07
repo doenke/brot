@@ -38,13 +38,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import de.kanonenwiese.brot.BuildConfig
 import de.kanonenwiese.brot.data.QuietHours
-import de.kanonenwiese.brot.data.SettingsRepository
 import de.kanonenwiese.brot.mealie.MealieClient
 import de.kanonenwiese.brot.mealie.MealieException
 import de.kanonenwiese.brot.ui.theme.BrotColors
@@ -53,8 +51,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val repo = remember { SettingsRepository(context.applicationContext) }
+    val repo = app().settings
     val settings by repo.settings.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 

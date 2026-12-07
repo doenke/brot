@@ -1,0 +1,154 @@
+package de.kanonenwiese.brot.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.kanonenwiese.brot.mealie.MealieException
+import de.kanonenwiese.brot.mealie.RecipeSummary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecipeListScreen(onSettings: () -> Unit, onRecipe: (String) -> Unit) {
+    val app = app()
+    val settings by app.settings.settings.collectAsState(initial = null)
+    var recipes by remember { mutableStateOf(app.mealie.lastList) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    val configured = settings?.mealieConfigured
+    LaunchedEffect(configured, settings?.breadTag, reload) {
+        if (configured != true) return@LaunchedEffect
+        loading = true
+        try {
+            recipes = app.mealie.breadRecipes()
+            error = null
+        } catch (e: MealieException) {
+            error = e.message
+        } finally {
+            loading = false
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            BrotTopBar("Brot-Timer", actions = {
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Einstellungen") }
+            })
+        },
+    ) { padding ->
+        if (configured == false) {
+            Column(
+                Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Was backen wir?", style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    "Verbinde zuerst dein Mealie, dann erscheinen hier deine Brotrezepte.",
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onSettings) { Text("Mealie verbinden") }
+            }
+            return@Scaffold
+        }
+        PullToRefreshBox(isRefreshing = loading, onRefresh = { reload++ }, modifier = Modifier.padding(padding)) {
+            val shown = recipes.orEmpty().filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+            ContentColumn(maxWidth = 1200) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 320.dp),
+                    contentPadding = PaddingValues(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Was backen wir?", style = MaterialTheme.typography.headlineLarge)
+                            if ((recipes?.size ?: 0) > 6) {
+                                OutlinedTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    placeholder = { Text("Rezept suchen") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            if (recipes?.isEmpty() == true) {
+                                Text(
+                                    "Keine Rezepte mit dem Tag oder der Kategorie „${settings?.breadTag}“ gefunden. " +
+                                        "Vergib ihn in Mealie oder stell in den Einstellungen einen anderen ein.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    items(shown, key = { it.slug }) { RecipeTile(it) { onRecipe(it.slug) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RecipeTile(recipe: RecipeSummary, onClick: () -> Unit) {
+    BrotCard(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            RecipeImage(recipe.id, recipe.image != null, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)))
+            Column(Modifier.weight(1f)) {
+                Text(recipe.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                recipe.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
