@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manually, e.g. for the first release after adding the signing secrets.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -45,7 +47,7 @@ jobs:
   # Only on main, only when the app changed since the last release, and only with the signing key in the secrets.
   release:
     needs: [version, build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
