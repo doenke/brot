@@ -1,12 +1,9 @@
-node_modules/
-dist/
-dev-dist/
-.env
-*.log
-/data/
-coverage/
-test-results/
-playwright-report/
-
-# Own compose file (copied from compose.example.yml)
-compose.yml
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+*.keystore
+*.jks

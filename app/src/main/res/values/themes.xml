@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window before Compose draws; colours come from ui/theme. -->
+    <style name="Theme.Brot" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@color/dark</item>
+    </style>
+    <color name="ground">#FBF8F3</color>
+    <color name="dark">#2B2118</color>
+</resources>

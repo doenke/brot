@@ -3,6 +3,6 @@
   "app": {
     "major": 1,
     "since": "2026-12-06",
-    "paths": ["apps", "packages", "Dockerfile", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+    "paths": ["app", "gradle", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat"]
   }
 }

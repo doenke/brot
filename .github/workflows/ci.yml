@@ -23,72 +23,73 @@ jobs:
       - run: |
           echo "Brot-Timer: ${{ steps.v.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
 
-  test:
+  build:
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-java@v5
         with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Tests und Debug-Build
+        run: ./gradlew testDebugUnitTest assembleDebug -PappVersion=${{ needs.version.outputs.app }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: brot-debug-${{ needs.version.outputs.app }}
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
 
-  image:
-    needs: [version, test]
-    if: github.event_name == 'push'
+  # Signed APK as a GitHub release (tag v<version>) – Obtainium installs and updates from there.
+  # Only on main, only when the app changed since the last release, and only with the signing key in the secrets.
+  release:
+    needs: [version, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      packages: write
+      contents: write
+    env:
+      KEYSTORE_BASE64: ${{ secrets.BROT_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      # Smoke test: the image starts and /healthz answers before anything is pushed.
-      - uses: docker/build-push-action@v7
         with:
-          context: .
-          load: true
-          tags: brot:smoke
-          build-args: APP_VERSION=${{ needs.version.outputs.app }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - run: |
-          docker run -d --name smoke -p 38417:38417 -e PUBLIC_URL=http://localhost:38417 \
-            -e SESSION_KEY=smoke-session-key-0123456789 -e ENCRYPTION_KEY=smoke-encryption-key-0123456789 brot:smoke
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:38417/healthz; then exit 0; fi
-            sleep 1
-          done
-          docker logs smoke
-          exit 1
-      - uses: docker/login-action@v3
+          fetch-depth: 0
+      - id: changed
+        run: |
+          paths=$(node -e "console.log(require('./versions.json').app.paths.join(' '))")
+          last=$(git tag --list 'v*' --sort=-creatordate | head -1)
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Kein Release: Secret BROT_KEYSTORE_BASE64 fehlt (siehe README, „Eigener Signierschlüssel“)." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- $paths; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Kein Release: App unverändert seit $last." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.changed.outputs.release == 'true'
+        uses: actions/setup-java@v5
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-            type=raw,value=${{ needs.version.outputs.app }}
-            type=sha
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: APP_VERSION=${{ needs.version.outputs.app }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - run: |
-          echo "Image: ghcr.io/${{ github.repository }}:${{ needs.version.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
+          distribution: temurin
+          java-version: 21
+      - if: steps.changed.outputs.release == 'true'
+        uses: gradle/actions/setup-gradle@v5
+      - if: steps.changed.outputs.release == 'true'
+        name: Signierte Release-APK bauen
+        env:
+          BROT_KEYSTORE: ${{ runner.temp }}/release.jks
+          BROT_KEYSTORE_PASSWORD: ${{ secrets.BROT_KEYSTORE_PASSWORD }}
+          BROT_KEY_ALIAS: ${{ secrets.BROT_KEY_ALIAS }}
+          BROT_KEY_PASSWORD: ${{ secrets.BROT_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$BROT_KEYSTORE"
+          ./gradlew assembleRelease -PappVersion=${{ needs.version.outputs.app }}
+          rm -f "$BROT_KEYSTORE"
+          cp app/build/outputs/apk/release/app-release.apk "brot-timer-${{ needs.version.outputs.app }}.apk"
+      - if: steps.changed.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.app }}
+        run: |
+          gh release create "v$VERSION" "brot-timer-$VERSION.apk" --target "$GITHUB_SHA" --title "Brot-Timer $VERSION" \
+            --notes "Brot-Timer $VERSION für Android (ab Android 11). Installieren und aktualisieren mit Obtainium."
+          echo "Release: v$VERSION mit brot-timer-$VERSION.apk" >> "$GITHUB_STEP_SUMMARY"

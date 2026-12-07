@@ -1,5 +1,0 @@
-dist
-node_modules
-coverage
-apps/server/drizzle
-pnpm-lock.yaml
