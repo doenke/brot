@@ -240,6 +240,23 @@ jobs:
             CONNECT="sshpass -e ssh $SSH_OPTS -o PreferredAuthentications=password -o PubkeyAuthentication=no"
           fi
 
+          # Connection test with plain ssh: shows why a login fails (lftp only says "max-retries exceeded").
+          # Only ssh's own messages are printed, never credentials.
+          echo "Verbindungstest:"
+          if [ -n "${SFTP_KEY:-}" ]; then
+            ssh-keygen -y -f "$HOME/.ssh/deploy_key" > /dev/null 2> keycheck.log \
+              && echo "  SFTP_KEY ist ein lesbarer privater Schlüssel." \
+              || { echo "::error::SFTP_KEY lässt sich nicht lesen (Format oder Passphrase):"; sed 's/^/  /' keycheck.log; }
+          fi
+          timeout 60 $CONNECT -p "$SFTP_PORT" -o ConnectTimeout=20 -o NumberOfPasswordPrompts=1 -v -s "$SFTP_HOST" sftp \
+            < /dev/null > /dev/null 2> probe.log || true
+          grep -E "Connecting to|Connection (established|refused|timed out|closed)|Authentications that can continue|Authenticated to|Permission denied|Load key|invalid format|No route|Could not resolve|banner|subsystem request" probe.log \
+            | sed -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/<ip>/g' | sed 's/^/  /' | head -20
+          if ! grep -q "Authenticated to" probe.log; then
+            echo "::error::Anmeldung per ssh fehlgeschlagen – siehe Verbindungstest oben (Benutzer, Schlüssel/Passwort, Port)."
+            exit 1
+          fi
+
           DRY=""
           if [ "${DRY_RUN:-false}" = "true" ]; then
             DRY="--dry-run"
@@ -248,7 +265,7 @@ jobs:
 
           lftp -c "
             set cmd:fail-exit yes;
-            set net:max-retries 3;
+            set net:max-retries 2;
             set net:timeout 20;
             set sftp:auto-confirm no;
             set sftp:connect-program \"$CONNECT\";
