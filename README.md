@@ -124,7 +124,8 @@ Im Repo unter *Settings → Secrets and variables → Actions* anlegen:
 | `BROT_KEYSTORE_BASE64` | Inhalt von `brot-release.jks.b64` |
 | `BROT_KEYSTORE_PASSWORD` | Passwort des Keystores |
 | `BROT_KEY_ALIAS` | `brot` |
-| `BROT_KEY_PASSWORD` | Passwort des Schlüssels (bei PKCS12 dasselbe wie oben) |
+
+Der Schlüssel hat dasselbe Passwort wie der Keystore (PKCS12), ein eigenes Secret dafür braucht es nicht.
 
 Danach baut die CI bei jeder Änderung an der App ein signiertes Release `v<Version>`.
 

@@ -32,7 +32,8 @@ android {
                 storeFile = file(keystore)
                 storePassword = System.getenv("BROT_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("BROT_KEY_ALIAS")
-                keyPassword = System.getenv("BROT_KEY_PASSWORD")
+                // keytool creates PKCS12 stores, where the key has the store's password.
+                keyPassword = storePassword
             }
         }
     }

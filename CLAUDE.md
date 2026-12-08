@@ -38,7 +38,7 @@ in GitHub-Releases, installiert mit Obtainium.
 `node scripts/version.mjs app`; Gradle bekommt sie als `-PappVersion=…` (versionName; versionCode =
 x·10⁷ + yy·10⁴ + zzz). Die CI (`.github/workflows/ci.yml`) baut, testet und erstellt auf `main` ein
 Release `v<version>` mit `brot-timer-<version>.apk`, wenn sich die App seit dem letzten Release geändert
-hat und die Signier-Secrets (`BROT_KEYSTORE_BASE64` usw., siehe README) gesetzt sind. Cloud-Sitzungen
+hat und die Signier-Secrets (`BROT_KEYSTORE_BASE64`, `BROT_KEYSTORE_PASSWORD`, `BROT_KEY_ALIAS`, siehe README) gesetzt sind. Cloud-Sitzungen
 klonen flach: vor dem Rechnen `git fetch --unshallow origin`, oder die Version aus der CI-Zusammenfassung
 ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer die Version nennen.
 
