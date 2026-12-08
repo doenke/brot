@@ -1,6 +1,13 @@
 package de.kanonenwiese.brot
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import de.kanonenwiese.brot.alarm.Alarms
+import de.kanonenwiese.brot.ui.BakeScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -22,20 +29,38 @@ import kotlinx.serialization.Serializable
 @Serializable data class RecipeRoute(val slug: String)
 @Serializable data class PlanEditorRoute(val slug: String)
 @Serializable data class PlanningRoute(val slug: String)
+@Serializable data class BakeRoute(val id: String)
 
 class MainActivity : ComponentActivity() {
+    private var openBake by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openBake = intent.getStringExtra(Alarms.EXTRA_BAKE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openBake = intent.getStringExtra(Alarms.EXTRA_BAKE)
         // Dark bar on top (like the header card), light content below.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             BrotTheme {
                 val nav = rememberNavController()
+                // Opened from a notification: show that bake.
+                val open = openBake
+                LaunchedEffect(open) {
+                    if (open != null) {
+                        nav.navigate(BakeRoute(open)) { popUpTo<HomeRoute>() }
+                        openBake = null
+                    }
+                }
                 NavHost(nav, startDestination = HomeRoute) {
                     composable<HomeRoute> {
                         RecipeListScreen(
                             onSettings = { nav.navigate(SettingsRoute) },
                             onRecipe = { nav.navigate(RecipeRoute(it)) },
+                            onBake = { nav.navigate(BakeRoute(it)) },
                         )
                     }
                     composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
@@ -49,7 +74,14 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable<PlanningRoute> {
-                        PlanningScreen(it.toRoute<PlanningRoute>().slug, onBack = { nav.popBackStack() })
+                        PlanningScreen(
+                            it.toRoute<PlanningRoute>().slug,
+                            onBack = { nav.popBackStack() },
+                            onStarted = { id -> nav.navigate(BakeRoute(id)) { popUpTo<HomeRoute>() } },
+                        )
+                    }
+                    composable<BakeRoute> {
+                        BakeScreen(it.toRoute<BakeRoute>().id, onBack = { if (!nav.popBackStack()) finish() })
                     }
                     composable<PlanEditorRoute> {
                         PlanEditorScreen(it.toRoute<PlanEditorRoute>().slug, onDone = { nav.popBackStack() })

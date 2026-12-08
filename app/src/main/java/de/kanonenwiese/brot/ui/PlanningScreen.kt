@@ -1,6 +1,17 @@
 package de.kanonenwiese.brot.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Button
+import androidx.compose.runtime.rememberCoroutineScope
+import de.kanonenwiese.brot.alarm.Alarms
+import de.kanonenwiese.brot.bake.Bake
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -123,7 +134,7 @@ private val ButtonLine = Color(0xFFDCCDB8)
 private val TimelineLine = Color(0xFFE3D6C3)
 
 /** Moon from the draft (stroke icon). */
-private val Moon: ImageVector = ImageVector.Builder("Mond", 24.dp, 24.dp, 24f, 24f).addPath(
+internal val Moon: ImageVector = ImageVector.Builder("Mond", 24.dp, 24.dp, 24f, 24f).addPath(
     pathData = PathParser().parsePathString("M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z").toNodes(),
     stroke = SolidColor(Color.Black),
     strokeLineWidth = 2f,
@@ -166,8 +177,9 @@ class PlanningState(val plan: BakePlan, suggestion: ZonedDateTime) {
 }
 
 @Composable
-fun PlanningScreen(slug: String, onBack: () -> Unit) {
+fun PlanningScreen(slug: String, onBack: () -> Unit, onStarted: (String) -> Unit) {
     val a = app()
+    val scope = rememberCoroutineScope()
     var recipe by remember { mutableStateOf(a.mealie.cachedRecipe(slug)) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(slug) {
@@ -178,7 +190,7 @@ fun PlanningScreen(slug: String, onBack: () -> Unit) {
     val settings by a.settings.settings.collectAsState(initial = null)
 
     Scaffold(topBar = { BrotTopBar(recipe?.name?.let { "Planen: $it" } ?: "Planen", onBack = onBack) }) { padding ->
-        val plan = recipe?.plan
+        val plan = recipe?.usablePlan
         val s = settings
         if (plan == null || plan.steps.isEmpty() || s == null) {
             Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.TopCenter) {
@@ -198,7 +210,24 @@ fun PlanningScreen(slug: String, onBack: () -> Unit) {
         val events by produceState(emptyList<CalendarEvent>(), s.calendars, from, to) {
             value = a.calendars.events(s.calendars, from.toInstant(), to.toInstant())
         }
-        PlanningContent(Modifier.padding(padding), state, sched, s.quiet, events)
+        val r = recipe!!
+        val startBake = {
+            scope.launch {
+                val bake = Bake.start(r.slug, r.name, plan, state.waits, state.schedule(s.quiet))
+                Alarms.start(a, bake)
+                onStarted(bake.id)
+            }
+        }
+        val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { startBake() }
+        PlanningContent(Modifier.padding(padding), state, sched, s.quiet, events, onStart = {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                startBake()
+            }
+        })
     }
 }
 
@@ -210,6 +239,7 @@ internal fun PlanningContent(
     schedule: Schedule,
     quiet: QuietHours,
     events: List<CalendarEvent>,
+    onStart: () -> Unit = {},
 ) = BoxWithConstraints(modifier) {
     val wide = maxWidth >= 840.dp
     var picking by remember { mutableStateOf<Anchor?>(null) }
@@ -239,6 +269,11 @@ internal fun PlanningContent(
             }
         } else if (state.waits != idealWaits(state.plan)) {
             TextButton(onClick = { state.waits = idealWaits(state.plan) }) { Text("Wartezeiten auf ideal zurücksetzen") }
+        }
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp)) {
+            Icon(Icons.Filled.Notifications, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Backen starten und Wecker stellen", fontSize = 16.sp)
         }
     }
 
@@ -323,7 +358,7 @@ private fun HeaderTime(label: String, time: ZonedDateTime, color: Color, fixed: 
 
 /** Night bands, hands-on steps (red at night), waits, calendar entries and 6-hour ticks. */
 @Composable
-private fun OverviewBar(schedule: Schedule, quiet: QuietHours, events: List<CalendarEvent>) {
+internal fun OverviewBar(schedule: Schedule, quiet: QuietHours, events: List<CalendarEvent>) {
     val (from, to) = overviewWindow(schedule)
     val span = Duration.between(from, to).toMinutes().toFloat()
     fun frac(t: ZonedDateTime) = (Duration.between(from, t).toMinutes() / span).coerceIn(0f, 1f)

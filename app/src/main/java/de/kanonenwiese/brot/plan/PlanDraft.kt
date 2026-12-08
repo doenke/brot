@@ -31,11 +31,12 @@ object PlanDraft {
         )
     }
 
-    /** One step per Mealie instruction as a starting point: name from the title or the first words of the text. */
-    fun fromInstructions(instructions: List<Pair<String?, String>>): List<StepDraft> = instructions.map { (title, text) ->
-        val name = title?.takeIf { it.isNotBlank() } ?: shortName(text)
-        StepDraft(key = newKey(), name = name, active = "10")
-    }
+    /**
+     * One step per Mealie instruction as a starting point: name from the title or the first words of the text,
+     * times from Mealie's step times where set (see [planFromMealie]).
+     */
+    fun fromInstructions(instructions: List<SourceStep>): List<StepDraft> =
+        from(BakePlan(steps = instructions.mapIndexed { i, s -> stepFromMealie(s, last = i == instructions.lastIndex) }))
 
     internal fun shortName(text: String): String {
         val first = text.trim().split(Regex("""(?<=[.!?])\s|\n""")).firstOrNull().orEmpty().trim().trimEnd('.')

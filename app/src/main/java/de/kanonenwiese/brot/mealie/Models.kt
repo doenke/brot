@@ -2,6 +2,8 @@ package de.kanonenwiese.brot.mealie
 
 import de.kanonenwiese.brot.plan.BakePlan
 import de.kanonenwiese.brot.plan.PLAN_EXTRAS_KEY
+import de.kanonenwiese.brot.plan.SourceStep
+import de.kanonenwiese.brot.plan.planFromMealie
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -34,7 +36,14 @@ data class RecipePage(
 )
 
 @Serializable
-data class Instruction(val title: String? = null, val text: String = "")
+data class Instruction(
+    val title: String? = null,
+    val text: String = "",
+    /** Time Mealie has for this step (newer Mealie versions). */
+    val durationSeconds: Int? = null,
+) {
+    val minutes: Int? get() = durationSeconds?.takeIf { it > 0 }?.let { (it + 59) / 60 }
+}
 
 @Serializable
 data class Ingredient(val display: String? = null, val note: String? = null) {
@@ -62,6 +71,14 @@ data class Recipe(
     }
 
     val plan: BakePlan? get() = BakePlan.fromJson(extra(PLAN_EXTRAS_KEY))
+
+    /** Plan derived from the step times in Mealie (null if the steps have none). */
+    val mealiePlan: BakePlan? get() = planFromMealie(sourceSteps)
+
+    val sourceSteps: List<SourceStep> get() = recipeInstructions.map { SourceStep(it.title, it.text, it.minutes) }
+
+    /** The saved plan, else the one from Mealie's step times. */
+    val usablePlan: BakePlan? get() = plan ?: mealiePlan?.takeIf { it.problems().isEmpty() }
 
     /** True if there is text under the key that is not a readable plan (shown as a warning, never overwritten silently). */
     val planUnreadable: Boolean get() = extra(PLAN_EXTRAS_KEY)?.isNotBlank() == true && plan == null

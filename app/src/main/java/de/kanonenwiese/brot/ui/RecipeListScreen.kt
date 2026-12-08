@@ -46,8 +46,10 @@ import de.kanonenwiese.brot.mealie.RecipeSummary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecipeListScreen(onSettings: () -> Unit, onRecipe: (String) -> Unit) {
+fun RecipeListScreen(onSettings: () -> Unit, onRecipe: (String) -> Unit, onBake: (String) -> Unit) {
     val app = app()
+    val bakes by app.bakes.bakes.collectAsState()
+    val now = rememberNow()
     val settings by app.settings.settings.collectAsState(initial = null)
     var recipes by remember { mutableStateOf(app.mealie.lastList) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -104,6 +106,11 @@ fun RecipeListScreen(onSettings: () -> Unit, onRecipe: (String) -> Unit) {
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (bakes.isNotEmpty()) {
+                                Text("Im Ofen und in der Gare", style = MaterialTheme.typography.headlineSmall)
+                                bakes.sortedBy { it.current?.let(it.starts::get) ?: Long.MAX_VALUE }
+                                    .forEach { b -> BakeTile(b, now) { onBake(b.id) } }
+                            }
                             Text("Was backen wir?", style = MaterialTheme.typography.headlineLarge)
                             if ((recipes?.size ?: 0) > 6) {
                                 OutlinedTextField(

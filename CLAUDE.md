@@ -45,8 +45,15 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 ## Landkarte (`app/src/main/java/de/kanonenwiese/brot`)
 
 - `MainActivity.kt` – Compose mit Navigation (typsichere Routen `HomeRoute`, `RecipeRoute`, `PlanEditorRoute`,
-  `PlanningRoute`, `SettingsRoute`). `BrotApp.kt` hält die Singletons (`settings`, `mealie`, `calendars`), in
-  Compose über `app()`.
+  `PlanningRoute`, `BakeRoute`, `SettingsRoute`; Benachrichtigung öffnet über Extra `bake`, `singleTop`).
+  `BrotApp.kt` hält die Singletons (`settings`, `mealie`, `calendars`, `bakes`), in Compose über `app()`.
+- `bake/Bake.kt` – laufender Backvorgang (Plan-Kopie, Wartezeiten, Startzeit je Schritt in ms, `done`):
+  `markDone` (Rest ab jetzt neu), `snooze`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
+  „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow.
+- `alarm/Alarms.kt` – `setAlarmClock` (USE_EXACT_ALARM ab 33, SCHEDULE_EXACT_ALARM bis 32), Kanäle
+  „Handgriffe“ (Weckton, `FLAG_INSISTENT`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
+  für App und Benachrichtigung. `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
+  Zeit-/Zonenwechsel, Update.
 - `data/Calendars.kt` – Gerätekalender über CalendarContract (nur lesen, `READ_CALENDAR`), Termine über
   `Instances` (Wiederholungen aufgelöst).
 - `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`, Kalender-IDs), Token über
@@ -58,20 +65,24 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
   Minuten), Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
-  `plan/PlanDraft.kt` – Editor-Formular ↔ Plan. `plan/Schedule.kt` – Plan in der Zeit (`schedule` mit
+  `plan/PlanDraft.kt` – Editor-Formular ↔ Plan. `plan/MealieSteps.kt` – Plan aus Mealies Schrittzeiten
+  (`durationSeconds` je Anweisung; ≤ 20 min Handgriff, sonst 10 min + Wartezeit, letzter Schritt ganz,
+  Spanne aus dem Text); `Recipe.usablePlan` = eigener Plan oder dieser. `plan/Schedule.kt` – Plan in der Zeit (`schedule` mit
   `Anchor.START/END`, `touchesQuiet`, `suggestStart`, `findQuietPlan` = nächster Start ohne Nachtgriff mit
   gierig angepassten Wartezeiten, Nachtbänder und Fenster der Übersichtsleiste).
 - `ui/` – `RecipeListScreen`, `RecipeScreen` (Plan-Übersicht `PlanSummary`), `PlanEditorScreen`
   (ab 840 dp Breite zweispaltig mit den Mealie-Anweisungen), `PlanningScreen` (`PlanningState`, dunkle
   Kopfkarte mit Übersichtsleiste, Schieberegler, Zeitleiste mit −/+ und Terminen; ab 840 dp zweispaltig),
-  `SettingsScreen` (inkl. Kalenderauswahl), `Common.kt`, `theme/`.
+  `BakeScreen` (laufender Backvorgang, `BakeTile` für die Startseite), `SettingsScreen` (inkl. Kalenderauswahl),
+  `Common.kt`, `theme/`.
 
 ## Geplant (Reihenfolge)
 
 1. ~~Mealie: Rezeptliste, Backplan in `extras.brot_timer`, Editor~~ (erledigt; Speichern per PATCH ist
    noch nicht gegen ein echtes Mealie getestet).
 2. ~~Planungsansicht mit Kalendern~~ (erledigt; noch nicht gespeichert – das kommt mit den Backvorgängen).
-3. Wecker (AlarmManager, exakte Alarme, nach Neustart neu setzen), Benachrichtigung mit „Erledigt“/„+15 min“.
-4. Live-Modus, mehrere Backvorgänge (lokal gespeichert, Kopie des Plans je Backvorgang).
+3. ~~Wecker, Benachrichtigung mit „Erledigt“/„+15 min“, mehrere Backvorgänge~~ (erledigt; nicht auf echtem
+   Gerät getestet).
+4. Live-Modus ausbauen (z. B. Wartezeit live dehnen, Rückgängig, Erinnerung vor dem Handgriff).
 5. Teilen eines Backvorgangs als Link (Vorschlag: statische Seite auf GitHub Pages mit App Links, Daten
    nur im `#`-Teil).

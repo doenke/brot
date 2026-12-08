@@ -30,6 +30,12 @@ import de.kanonenwiese.brot.plan.Wait
 import de.kanonenwiese.brot.data.DeviceCalendar
 import de.kanonenwiese.brot.data.QuietHours
 import de.kanonenwiese.brot.plan.CalendarEvent
+import de.kanonenwiese.brot.bake.Bake
+import de.kanonenwiese.brot.plan.Anchor
+import de.kanonenwiese.brot.plan.idealWaits
+import de.kanonenwiese.brot.plan.schedule
+import de.kanonenwiese.brot.ui.BakeContent
+import de.kanonenwiese.brot.ui.BakeTile
 import de.kanonenwiese.brot.ui.BrotCard
 import de.kanonenwiese.brot.ui.CalendarChoice
 import de.kanonenwiese.brot.ui.PlanningContent
@@ -158,6 +164,27 @@ class ScreenshotTest {
                     setOf(1L),
                 ) {}
             }
+        }
+    }
+
+    private val bake = Bake.start(
+        "roggenmischbrot", "Roggenmischbrot", plan, idealWaits(plan),
+        schedule(plan, idealWaits(plan), at(10, 20), Anchor.START, QuietHours()),
+    ).markDone(0, at(10, 20, 10).toInstant().toEpochMilli())
+
+    @Test
+    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
+    fun bakePhone() = shoot("backen-handy") {
+        Scaffold(topBar = { BrotTopBar("Roggenmischbrot", onBack = {}) }) { p ->
+            BakeContent(Modifier.padding(p), bake, QuietHours(), at(11, 9, 30).toInstant().toEpochMilli(), {}, {}, {})
+        }
+    }
+
+    @Test
+    fun bakeTiles() = shoot("laufend") {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BakeTile(bake, at(11, 9, 30).toInstant().toEpochMilli()) {}
+            BakeTile(bake.copy(done = 4, finished = true), 0L) {}
         }
     }
 }

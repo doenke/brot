@@ -25,7 +25,8 @@ Vorteig ansetzen musst.
 - **Ein Backplan je Rezept** – Schritt für Schritt: was du tust und wie lange, und wie lange
   danach gewartet wird, mit Spanne („Stockgare 2–4 Stunden, ideal 3“). Der Plan liegt im Rezept
   in Mealie, damit ihn alle nutzen können; den Editor dafür hat die App, mit den
-  Mealie-Anweisungen als Vorlage daneben – auf dem Tablet nebeneinander.
+  Mealie-Anweisungen als Vorlage daneben – auf dem Tablet nebeneinander. Haben die Schritte in
+  Mealie schon Zeiten, nimmt die App die gleich mit – planen geht dann auch ganz ohne eigenen Plan.
 - **Schieben statt rechnen** – Start verschieben oder sagen, wann das Brot fertig sein soll.
   Wartezeiten innerhalb ihrer Spanne dehnen oder kürzen. Die Nacht siehst du als dunkle Bänder,
   ein Handgriff in deiner Nachtruhe wird rot. Ein Tipp, und die App sucht die nächste Zeit
@@ -34,7 +35,7 @@ Vorteig ansetzen musst.
   im Plan. So siehst du, dass das Falten mit dem Zahnarzt kollidiert. Brot-Timer liest nur,
   er trägt nichts ein.
 - **Wecker für jeden Handgriff** – mit „Erledigt“ und „+15 min“ direkt in der Benachrichtigung.
-  „Erledigt“ plant den Rest ab jetzt neu. Mehrere Brote gleichzeitig gehen auch. *(in Arbeit)*
+  „Erledigt“ plant den Rest ab jetzt neu. Mehrere Brote gleichzeitig gehen auch.
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
   ihn öffnet, hat Plan und Wecker auf dem eigenen Handy. *(in Arbeit)*
 - **Für sich bleiben** – kein Server, kein Konto, kein Tracking. Die App spricht nur mit deinem
@@ -75,7 +76,11 @@ Ebenfalls in den *Einstellungen*: von wann bis wann du keine Handgriffe willst, 
 ### 3. Backplan anlegen
 
 Auf der Startseite stehen alle Rezepte mit dem Tag oder der Kategorie „brot“ (in den
-Einstellungen änderbar). Rezept antippen → *Backplan anlegen*. Mit *Aus den Mealie-Schritten
+Einstellungen änderbar). Haben die Schritte in Mealie Zeiten, steht dort schon ein Plan daraus:
+kurze Schritte (bis 20 min) sind Handgriffe, längere 10 Minuten Arbeit und der Rest Wartezeit,
+der letzte Schritt (meist das Backen) zählt ganz. Steht im Text eine Spanne wie „2–3 Stunden“,
+wird sie zur Spanne der Wartezeit. Damit kannst du gleich planen; für den Feinschliff
+Rezept antippen → *Backplan anlegen*. Mit *Aus den Mealie-Schritten
 vorbelegen* bekommst du je Anweisung einen Schritt als Startpunkt. Für jeden Handgriff trägst du
 ein, wie lange er dauert, und ob danach gewartet wird: Name der Wartezeit („Stockgare“), dazu
 Minimum, ideal und Maximum. Zeiten gehen als `45`, `1:30` oder `2h`; Minimum und Maximum leer
@@ -98,7 +103,21 @@ dem kein Handgriff in die Nacht fällt.
 
 Termine, die mit einem Handgriff zusammenfallen, stehen direkt beim Schritt.
 
-### 5. Backen *(in Arbeit)*
+### 5. Backen
+
+In der Planung *Backen starten und Wecker stellen*. Beim ersten Mal fragt Android, ob Brot-Timer
+Benachrichtigungen schicken darf – bitte erlauben. Für jeden Handgriff klingelt dann ein Wecker
+(mit dem Weckton, auch wenn das Handy leise ist; „Bitte nicht stören“ kann ihn trotzdem
+unterdrücken), am Ende noch einmal für „Brot fertig“.
+
+- **Erledigt** in der Benachrichtigung oder in der App: die Wartezeit danach beginnt jetzt, alle
+  weiteren Wecker rücken mit.
+- **+15 min**: dieser und alle folgenden Handgriffe eine Viertelstunde später.
+- Reagierst du nicht, klingelt der nächste Wecker trotzdem zur geplanten Zeit.
+
+Laufende Backvorgänge stehen oben auf der Startseite; mehrere gleichzeitig gehen. Jeder hat eine
+eigene Kopie des Plans – ändert jemand das Rezept in Mealie, bleibt der laufende Backvorgang, wie
+er ist. Nach einem Neustart des Handys stellt die App die Wecker von selbst wieder.
 
 ## Was Brot-Timer nicht kann
 

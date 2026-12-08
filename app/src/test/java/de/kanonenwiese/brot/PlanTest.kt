@@ -101,7 +101,10 @@ class PlanDraftTest {
     @Test
     fun namesFromInstructions() {
         val drafts = de.kanonenwiese.brot.plan.PlanDraft.fromInstructions(
-            listOf(null to "Mehl, Wasser und Anstellgut verrühren. Abgedeckt reifen lassen.", "Kneten" to "Alles 10 Minuten kneten."),
+            listOf(
+                de.kanonenwiese.brot.plan.SourceStep(null, "Mehl, Wasser und Anstellgut verrühren. Abgedeckt reifen lassen.", null),
+                de.kanonenwiese.brot.plan.SourceStep("Kneten", "Alles 10 Minuten kneten.", null),
+            ),
         )
         assertEquals("Mehl, Wasser und Anstellgut verrühren", drafts[0].name)
         assertEquals("Kneten", drafts[1].name)

@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import de.kanonenwiese.brot.mealie.MealieException
 import de.kanonenwiese.brot.mealie.Recipe
 import de.kanonenwiese.brot.plan.PlanDraft
+import de.kanonenwiese.brot.plan.formatDuration
 import de.kanonenwiese.brot.plan.StepDraft
 import kotlinx.coroutines.launch
 
@@ -74,6 +75,8 @@ fun PlanEditorScreen(slug: String, onDone: () -> Unit) {
             drafts.clear()
             drafts.addAll(PlanDraft.from(r.plan))
             original = drafts.toList()
+            // No own plan yet, but Mealie has step times: start from those (unsaved until "Speichern").
+            if (r.plan == null && r.mealiePlan != null) drafts.addAll(PlanDraft.fromInstructions(r.sourceSteps))
         } catch (e: MealieException) {
             loadError = e.message
         }
@@ -202,7 +205,7 @@ internal fun StepList(
                     )
                     if (recipe.recipeInstructions.isNotEmpty()) {
                         OutlinedButton(onClick = {
-                            drafts.addAll(PlanDraft.fromInstructions(recipe.recipeInstructions.map { it.title to it.text }))
+                            drafts.addAll(PlanDraft.fromInstructions(recipe.sourceSteps))
                         }) { Text("Aus den ${recipe.recipeInstructions.size} Mealie-Schritten vorbelegen") }
                     }
                 }
@@ -328,12 +331,13 @@ internal fun InstructionsCard(recipe: Recipe, collapsible: Boolean = false) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val title = ins.title?.takeIf { it.isNotBlank() }
                     if (title != null) {
-                        Text("${i + 1}. $title", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                        Text("${i + 1}. $title${ins.minutes?.let { " · " + formatDuration(it) }.orEmpty()}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                         Text(ins.text, style = MaterialTheme.typography.bodyMedium)
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${i + 1}.", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                            Text(ins.text, style = MaterialTheme.typography.bodyMedium)
+                            Text(ins.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            ins.minutes?.let { Text(formatDuration(it), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium) }
                         }
                     }
                 }

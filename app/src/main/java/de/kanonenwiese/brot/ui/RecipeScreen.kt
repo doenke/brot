@@ -91,6 +91,18 @@ private fun PlanCard(recipe: Recipe, onEditPlan: () -> Unit, onPlan: () -> Unit)
                 )
                 OutlinedButton(onClick = onEditPlan) { Text("Neu anlegen") }
             }
+            plan == null && recipe.usablePlan != null -> {
+                Text(
+                    "Noch kein eigener Backplan – dieser kommt aus den Zeiten der Schritte in Mealie. Lange Schritte " +
+                        "zählen als 10 Minuten Arbeit plus Wartezeit. Zum Feinschliff (Spannen, Namen) als Backplan anlegen.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PlanSummary(recipe.usablePlan!!)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = onPlan) { Text("Backen planen") }
+                    OutlinedButton(onClick = onEditPlan) { Text("Backplan anlegen") }
+                }
+            }
             plan == null -> {
                 Text(
                     "Für dieses Rezept gibt es noch keinen Backplan. Leg ihn einmal an – er wird im Rezept in Mealie " +
