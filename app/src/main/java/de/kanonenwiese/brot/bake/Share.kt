@@ -25,12 +25,12 @@ data class SharedBake(
 )
 
 /**
- * Share links: `https://doenke.github.io/brot/teilen/#<data>` (the page shows the plan in the browser and
+ * Share links: `https://brot.kanonenwiese.de/teilen/#<data>` (the page shows the plan in the browser and
  * opens the app) or `brot://teilen#<data>`. Data = JSON, raw deflate, base64url – only in the fragment,
  * so it never reaches a server.
  */
 object BakeShare {
-    const val PAGE = "https://doenke.github.io/brot/teilen/"
+    const val PAGE = "https://brot.kanonenwiese.de/teilen/"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
     fun link(bake: Bake): String = PAGE + "#" + encode(
@@ -59,8 +59,7 @@ object BakeShare {
 
     /** The bake in a share link (either form), or null if it is not one or cannot be read. */
     fun decode(link: String): SharedBake? = runCatching {
-        val isShare = link.startsWith(PAGE) || link.startsWith("brot://teilen") ||
-            link.startsWith("https://doenke.github.io/brot/teilen")
+        val isShare = link.startsWith("https://brot.kanonenwiese.de/teilen") || link.startsWith("brot://teilen")
         if (!isShare) return null
         val data = link.substringAfter('#', "").trim()
         if (data.isEmpty()) return null

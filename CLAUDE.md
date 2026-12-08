@@ -3,7 +3,7 @@
 Native Android-App (Kotlin, Jetpack Compose), die Brotrezepte aus Mealie in einen Zeitplan übersetzt
 und zu jedem Handgriff einen Wecker stellt. Kein Server, kein Konto: die App spricht direkt mit Mealie
 (API-Token des Benutzers). Zusammenarbeit nur per Teilen eines Backvorgangs. Verteilung als signierte APK
-in GitHub-Releases, installiert mit Obtainium.
+in GitHub-Releases und auf der Projektseite https://brot.kanonenwiese.de, installiert mit Obtainium.
 
 ## Arbeitsweise
 
@@ -42,6 +42,16 @@ hat und die Signier-Secrets (`BROT_KEYSTORE_BASE64`, `BROT_KEYSTORE_PASSWORD`, `
 klonen flach: vor dem Rechnen `git fetch --unshallow origin`, oder die Version aus der CI-Zusammenfassung
 ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer die Version nennen.
 
+## Projektseite (`web/`, https://brot.kanonenwiese.de)
+
+- Statisch, ohne Build: `index.html` + `style.css` (Platzhalter `__APK_FILE__`/`__VERSION__` setzt der Deploy),
+  `teilen/` (Seite für geteilte Backvorgänge), `.well-known/assetlinks.json` (SHA-256 des Release-Zertifikats;
+  bei neuem Signierschlüssel anpassen: `apksigner verify --print-certs`), `bilder/` (aus den ScreenshotTest-PNGs
+  verkleinert, auch in `docs/screenshots/` für die README), `fonts/`, `.htaccess`.
+- `.github/workflows/deploy.yml` (Muster `doenke/games`): bei Änderungen an `web/` und nach jedem CI-Lauf auf
+  `main` – neueste Release-APK nach `web/download/`, dann `lftp mirror` von `web/` per SFTP. Secrets und erster
+  Lauf in `DEPLOYMENT.md`.
+
 ## Landkarte (`app/src/main/java/de/kanonenwiese/brot`)
 
 - `MainActivity.kt` – Compose mit Navigation (typsichere Routen `HomeRoute`, `RecipeRoute`, `PlanEditorRoute`,
@@ -50,9 +60,9 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `bake/Bake.kt` – laufender Backvorgang (Plan-Kopie, Wartezeiten, Startzeit je Schritt in ms, `done`):
   `markDone` (Rest ab jetzt neu), `snooze`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
   „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow. `bake/Share.kt` – Teilen-Link
-  `https://doenke.github.io/brot/teilen/#…` bzw. `brot://teilen#…` (JSON → raw deflate → base64url, nur im
+  `https://brot.kanonenwiese.de/teilen/#…` bzw. `brot://teilen#…` (JSON → raw deflate → base64url, nur im
   Fragment); `origin`/`shareId` hält denselben Backvorgang auf mehreren Handys zusammen (erneutes Teilen
-  aktualisiert). Seite für den Browser: `docs/teilen/index.html` (GitHub Pages aus `/docs`, ohne Nachladen).
+  aktualisiert). Seite für den Browser: `web/teilen/index.html` (ohne Nachladen).
 - `alarm/Alarms.kt` – `setAlarmClock` (USE_EXACT_ALARM ab 33, SCHEDULE_EXACT_ALARM bis 32), Kanäle
   „Handgriffe“ (Weckton, `FLAG_INSISTENT`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
   für App und Benachrichtigung. `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
@@ -87,5 +97,4 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 3. ~~Wecker, Benachrichtigung mit „Erledigt“/„+15 min“, mehrere Backvorgänge~~ (erledigt; nicht auf echtem
    Gerät getestet).
 4. Live-Modus ausbauen (z. B. Wartezeit live dehnen, Rückgängig, Erinnerung vor dem Handgriff).
-5. ~~Teilen eines Backvorgangs als Link~~ (erledigt; App Links unverifiziert – dafür bräuchte es
-   `assetlinks.json` im Repo `doenke.github.io`).
+5. ~~Teilen eines Backvorgangs als Link~~ (erledigt).

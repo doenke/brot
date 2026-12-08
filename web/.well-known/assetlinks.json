@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.kanonenwiese.brot",
+      "sha256_cert_fingerprints": ["6E:36:8E:90:EF:7F:FE:AC:D7:2C:45:FD:57:C3:55:41:07:85:9A:DE:A7:87:79:C1:D7:C5:00:0B:8B:E1:3A:4E"]
+    }
+  }
+]

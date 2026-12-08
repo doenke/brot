@@ -26,12 +26,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share links: the web page (also for people without the app) … -->
+            <!-- Share links: the web page (also for people without the app; verified via /.well-known/assetlinks.json) … -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="doenke.github.io" android:pathPrefix="/brot/teilen" />
+                <data android:scheme="https" android:host="brot.kanonenwiese.de" android:pathPrefix="/teilen" />
             </intent-filter>
             <!-- … and the page's "In Brot-Timer öffnen" button. -->
             <intent-filter>

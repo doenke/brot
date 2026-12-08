@@ -26,7 +26,7 @@ class ShareTest {
 
     @Test fun roundTrip() {
         val link = BakeShare.link(bake)
-        assertTrue(link.startsWith("https://doenke.github.io/brot/teilen/#"))
+        assertTrue(link.startsWith("https://brot.kanonenwiese.de/teilen/#"))
         assertTrue("short enough for a message: ${link.length}", link.length < 600)
         val shared = BakeShare.decode(link)!!
         assertEquals("a1", shared.id)
@@ -54,7 +54,7 @@ class ShareTest {
 
     @Test fun garbage() {
         assertNull(BakeShare.decode("https://example.org/#abc"))
-        assertNull(BakeShare.decode("https://doenke.github.io/brot/teilen/#kaputt!!"))
-        assertNull(BakeShare.decode("https://doenke.github.io/brot/teilen/"))
+        assertNull(BakeShare.decode("https://brot.kanonenwiese.de/teilen/#kaputt!!"))
+        assertNull(BakeShare.decode("https://brot.kanonenwiese.de/teilen/"))
     }
 }

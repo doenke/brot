@@ -1,0 +1,18 @@
+# Keep search engines away from shared bakes (the page itself has noindex too).
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/teilen#">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </If>
+  # Pages, styles and JSON always revalidate, so a deploy shows up at once.
+  <FilesMatch "\.(html|css|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Android checks this file to open share links directly in the app (App Links).
+<Files "assetlinks.json">
+  ForceType application/json
+</Files>
+
+# APKs as downloads with the right type.
+AddType application/vnd.android.package-archive .apk

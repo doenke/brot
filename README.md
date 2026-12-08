@@ -12,11 +12,12 @@ Schritt.
 Kurz gesagt: „Samstag um 11 soll das Brot fertig sein“ – und dein Handy sagt dir, wann du den
 Vorteig ansetzen musst.
 
-| Rezepte | Planen | Live | Einstellungen |
-| --- | --- | --- | --- |
-| ![Brotrezepte aus Mealie](docs/screenshots/rezepte.png) | ![Planungsansicht mit Übersichtsleiste und Nachtstunden](docs/screenshots/planen.png) | ![Laufender Backvorgang mit „Nächster Schritt in …“](docs/screenshots/live.png) | ![Mealie-Zugang und Nachtruhe](docs/screenshots/einstellungen.png) |
+**Projektseite mit Download:** [brot.kanonenwiese.de](https://brot.kanonenwiese.de/) – kostenlos,
+kein Konto, kein Tracking, keine Werbung.
 
-> Screenshots folgen, sobald die Ansichten fertig sind.
+| Rezepte | Planen | Backen | Geteilt |
+| --- | --- | --- | --- |
+| ![Startseite mit Brotrezepten aus Mealie](docs/screenshots/rezepte.png) | ![Planungsansicht mit Übersichtsleiste, Nachtstunden und Zeitleiste](docs/screenshots/planen.png) | ![Laufender Backvorgang mit „Erledigt“ und „+15 min“](docs/screenshots/backen.png) | ![Geteilter Backvorgang zum Übernehmen](docs/screenshots/geteilt.png) |
 
 ## Was Brot-Timer für dich macht
 
@@ -54,10 +55,12 @@ Brot-Timer passt zu dir, wenn du ...
 ## Installieren mit Obtainium
 
 1. **[Obtainium](https://github.com/ImranR98/Obtainium) installieren**, falls noch nicht da.
-2. **App hinzufügen** → als Quelle `https://github.com/doenke/brot` eintragen → *Hinzufügen*.
+2. **App hinzufügen** → als Quelle `https://brot.kanonenwiese.de/` eintragen (Quelle „HTML“)
+   → *Hinzufügen*. Wer lieber GitHub nimmt: `https://github.com/doenke/brot` geht genauso.
 3. **Installieren.** Android fragt einmal, ob Obtainium Apps installieren darf.
 
-Neue Versionen findet Obtainium von selbst. Jede Version steht als APK unter
+Neue Versionen findet Obtainium von selbst. Die aktuelle APK liegt auch direkt auf der
+[Projektseite](https://brot.kanonenwiese.de/), alle Versionen unter
 [Releases](https://github.com/doenke/brot/releases).
 
 ## Ein erster Rundgang
@@ -127,13 +130,13 @@ verschicken. Wer ihn mit Brot-Timer öffnet, sieht den Zeitplan und übernimmt i
 dann klingeln die Wecker auch dort. Ohne App zeigt der Link den Zeitplan im Browser, mit Knopf zum
 Öffnen in der App und zur Installation.
 
-Der ganze Backvorgang steckt im Link hinter dem `#`; die Seite auf GitHub Pages bekommt ihn nie zu
-sehen und lädt nichts nach. Teilt jemand denselben Backvorgang noch einmal (z. B. nach „+15 min“),
+Der ganze Backvorgang steckt im Link hinter dem `#` (`https://brot.kanonenwiese.de/teilen/#…`);
+der Server bekommt ihn nie zu sehen, und die Seite lädt nichts nach. Teilt jemand denselben Backvorgang noch einmal (z. B. nach „+15 min“),
 übernimmst du einfach die neuen Zeiten.
 
-Öffnet der Link im Browser statt in der App, einmal in Android unter *Einstellungen → Apps →
-Brot-Timer → Standardmäßig öffnen* den Link `doenke.github.io` erlauben – oder auf der Seite
-*In Brot-Timer öffnen* tippen.
+Ist Brot-Timer installiert, öffnet Android den Link direkt in der App. Das klappt, weil die
+Projektseite unter `/.well-known/assetlinks.json` bestätigt, dass die App zu ihr gehört. Landet er
+doch im Browser, auf der Seite *In Brot-Timer öffnen* tippen.
 
 ## Was Brot-Timer nicht kann
 
@@ -180,11 +183,13 @@ Passt der Alias nicht genau, nimmt die CI den einzigen Schlüssel im Keystore.
 
 Danach baut die CI bei jeder Änderung an der App ein signiertes Release `v<Version>`.
 
-### Seite zum Teilen (einmalig)
+### Projektseite (Webspace)
 
-Die Seite für geteilte Backvorgänge liegt in `docs/teilen/`. Im Repo unter *Settings → Pages*
-„Deploy from a branch“, Branch `main`, Ordner `/docs` wählen; dann ist sie unter
-`https://doenke.github.io/brot/teilen/` erreichbar.
+Die Projektseite liegt im Ordner `web/`: Startseite mit Download, `teilen/` für geteilte
+Backvorgänge und `.well-known/assetlinks.json` (Fingerabdruck des Signierschlüssels, damit Android
+Teilen-Links direkt in der App öffnet). Der Workflow `deploy.yml` spiegelt sie per SFTP nach
+`https://brot.kanonenwiese.de/` und legt die APK des neuesten Releases dazu – Einrichtung in
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Lizenz
 
