@@ -1,6 +1,11 @@
 package de.kanonenwiese.brot.ui
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalContext
+import de.kanonenwiese.brot.bake.BakeShare
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +93,16 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
     var confirmCancel by remember { mutableStateOf(false) }
     val bake = bakes.firstOrNull { it.id == id }
 
-    Scaffold(topBar = { BrotTopBar(bake?.recipeName ?: "Backvorgang", onBack = onBack) }) { padding ->
+    val context = LocalContext.current
+    Scaffold(topBar = {
+        BrotTopBar(bake?.recipeName ?: "Backvorgang", onBack = onBack, actions = {
+            if (bake != null && !bake.finished) {
+                IconButton(onClick = { context.startActivity(shareIntent(bake)) }) {
+                    Icon(Icons.Filled.Share, contentDescription = "Backvorgang teilen")
+                }
+            }
+        })
+    }) { padding ->
         if (bake == null) {
             Box(Modifier.fillMaxSize().padding(padding).padding(24.dp)) { Text("Diesen Backvorgang gibt es nicht mehr.") }
             return@Scaffold
@@ -117,6 +131,17 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Weiterbacken") } },
         )
     }
+}
+
+/** Android share sheet with the link and a short German text. */
+internal fun shareIntent(bake: Bake): Intent {
+    val end = at(bake.end)
+    val text = "Wir backen ${bake.recipeName} – fertig ${dayShort(end)} ${clockOf(end)} Uhr. " +
+        "Plan und Wecker in Brot-Timer: ${BakeShare.link(bake)}"
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, "Backvorgang: ${bake.recipeName}")
+        .putExtra(Intent.EXTRA_TEXT, text)
+    return Intent.createChooser(send, "Backvorgang teilen")
 }
 
 /** Stateless view of a running bake (also used by the screenshot test). */

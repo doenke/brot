@@ -49,7 +49,10 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   `BrotApp.kt` hält die Singletons (`settings`, `mealie`, `calendars`, `bakes`), in Compose über `app()`.
 - `bake/Bake.kt` – laufender Backvorgang (Plan-Kopie, Wartezeiten, Startzeit je Schritt in ms, `done`):
   `markDone` (Rest ab jetzt neu), `snooze`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
-  „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow.
+  „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow. `bake/Share.kt` – Teilen-Link
+  `https://doenke.github.io/brot/teilen/#…` bzw. `brot://teilen#…` (JSON → raw deflate → base64url, nur im
+  Fragment); `origin`/`shareId` hält denselben Backvorgang auf mehreren Handys zusammen (erneutes Teilen
+  aktualisiert). Seite für den Browser: `docs/teilen/index.html` (GitHub Pages aus `/docs`, ohne Nachladen).
 - `alarm/Alarms.kt` – `setAlarmClock` (USE_EXACT_ALARM ab 33, SCHEDULE_EXACT_ALARM bis 32), Kanäle
   „Handgriffe“ (Weckton, `FLAG_INSISTENT`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
   für App und Benachrichtigung. `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
@@ -59,8 +62,8 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`, Kalender-IDs), Token über
   `data/SecretBox.kt` (Android-Keystore, AES-GCM; `secrets.preferences_pb` ist vom Backup ausgenommen).
 - `mealie/MealieClient.kt` – REST mit `HttpURLConnection` + kotlinx.serialization, nur https,
-  deutsche Fehlermeldungen (`MealieException`). Brotrezepte = Tag **oder** Kategorie (zwei Abfragen,
-  vereinigt). `savePlan` liest das Rezept frisch und schickt `PATCH /api/recipes/{slug}` mit allen Extras
+  deutsche Fehlermeldungen (`MealieException`). Brotrezepte = Tag **oder** Kategorie (Name oder Slug,
+  Standard „Brot“; erst über `/api/organizers/tags|categories` in IDs aufgelöst, dann zwei Abfragen, vereinigt). `savePlan` liest das Rezept frisch und schickt `PATCH /api/recipes/{slug}` mit allen Extras
   (übrige Extras bleiben erhalten). `mealie/Models.kt` – Rezept-Modelle, `extrasWithPlan`.
 - `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
@@ -73,7 +76,7 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `ui/` – `RecipeListScreen`, `RecipeScreen` (Plan-Übersicht `PlanSummary`), `PlanEditorScreen`
   (ab 840 dp Breite zweispaltig mit den Mealie-Anweisungen), `PlanningScreen` (`PlanningState`, dunkle
   Kopfkarte mit Übersichtsleiste, Schieberegler, Zeitleiste mit −/+ und Terminen; ab 840 dp zweispaltig),
-  `BakeScreen` (laufender Backvorgang, `BakeTile` für die Startseite), `SettingsScreen` (inkl. Kalenderauswahl),
+  `BakeScreen` (laufender Backvorgang, Teilen, `BakeTile` für die Startseite), `ImportScreen` (geteilter Link), `SettingsScreen` (inkl. Kalenderauswahl),
   `Common.kt`, `theme/`.
 
 ## Geplant (Reihenfolge)
@@ -84,5 +87,5 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 3. ~~Wecker, Benachrichtigung mit „Erledigt“/„+15 min“, mehrere Backvorgänge~~ (erledigt; nicht auf echtem
    Gerät getestet).
 4. Live-Modus ausbauen (z. B. Wartezeit live dehnen, Rückgängig, Erinnerung vor dem Handgriff).
-5. Teilen eines Backvorgangs als Link (Vorschlag: statische Seite auf GitHub Pages mit App Links, Daten
-   nur im `#`-Teil).
+5. ~~Teilen eines Backvorgangs als Link~~ (erledigt; App Links unverifiziert – dafür bräuchte es
+   `assetlinks.json` im Repo `doenke.github.io`).

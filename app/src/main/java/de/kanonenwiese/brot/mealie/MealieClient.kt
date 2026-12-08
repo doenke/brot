@@ -34,18 +34,32 @@ class MealieClient(baseUrl: String, private val token: String) {
 
     suspend fun self(): MealieUser = json.decodeFromString(request("GET", "/api/users/self"))
 
-    /** Bread recipes: everything with the tag **or** the category (slug), sorted by name. */
-    suspend fun breadRecipes(slug: String): List<RecipeSummary> {
-        val byTag = allPages("tags", slug)
-        val byCategory = allPages("categories", slug)
+    /**
+     * Bread recipes: everything with the tag **or** the category [name] (name or slug, any case), sorted by name.
+     * The name is looked up in Mealie's tags and categories first, and the recipes are filtered by their ids.
+     */
+    suspend fun breadRecipes(name: String): List<RecipeSummary> {
+        val byTag = organizerIds("tags", name)?.let { ids -> if (ids.isEmpty()) emptyList() else allPages("tags", ids) }
+            ?: allPages("tags", listOf(name.trim().lowercase()))
+        val byCategory = organizerIds("categories", name)?.let { ids -> if (ids.isEmpty()) emptyList() else allPages("categories", ids) }
+            ?: allPages("categories", listOf(name.trim().lowercase()))
         return (byTag + byCategory).distinctBy { it.slug }.sortedBy { it.name.lowercase() }
     }
 
-    private suspend fun allPages(filter: String, slug: String): List<RecipeSummary> {
+    /** Ids of the tags or categories whose name or slug is [name]; null if the list could not be read. */
+    private suspend fun organizerIds(kind: String, name: String): List<String>? = runCatching {
+        val wanted = name.trim()
+        json.decodeFromString<OrganizerPage>(request("GET", "/api/organizers/$kind?page=1&perPage=-1")).items
+            .filter { it.name.trim().equals(wanted, ignoreCase = true) || it.slug.equals(wanted, ignoreCase = true) }
+            .map { it.id }
+    }.getOrNull()
+
+    private suspend fun allPages(filter: String, values: List<String>): List<RecipeSummary> {
         val result = mutableListOf<RecipeSummary>()
         var page = 1
+        val params = values.joinToString("") { "&$filter=${enc(it)}" }
         while (true) {
-            val q = "page=$page&perPage=$PER_PAGE&orderBy=name&orderDirection=asc&$filter=${enc(slug)}"
+            val q = "page=$page&perPage=$PER_PAGE&orderBy=name&orderDirection=asc$params"
             val p = json.decodeFromString<RecipePage>(request("GET", "/api/recipes?$q"))
             result += p.items
             if (p.page >= p.totalPages || p.items.isEmpty()) return result

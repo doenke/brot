@@ -18,6 +18,8 @@ import de.kanonenwiese.brot.BrotApp
 import de.kanonenwiese.brot.MainActivity
 import de.kanonenwiese.brot.R
 import de.kanonenwiese.brot.bake.Bake
+import de.kanonenwiese.brot.bake.BakeShare
+import de.kanonenwiese.brot.bake.SharedBake
 import de.kanonenwiese.brot.plan.formatDuration
 import java.time.Instant
 import java.time.ZoneId
@@ -59,6 +61,15 @@ object Alarms {
     suspend fun start(app: BrotApp, bake: Bake) {
         app.bakes.add(bake)
         schedule(app, bake)
+    }
+
+    /** Takes over a shared bake (or updates the copy already here) and sets its alarms. */
+    suspend fun import(app: BrotApp, shared: SharedBake): Bake {
+        val existing = app.bakes.bakes.value.firstOrNull { it.shareId == shared.id }
+        val bake = BakeShare.toBake(shared, existing)
+        if (existing == null) app.bakes.add(bake) else app.bakes.update(existing.id) { bake }
+        schedule(app, bake)
+        return bake
     }
 
     suspend fun done(app: BrotApp, id: String, step: Int, now: Long = System.currentTimeMillis()): Bake? =

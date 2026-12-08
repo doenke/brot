@@ -28,6 +28,13 @@ data class RecipeSummary(
     val recipeCategory: List<Label> = emptyList(),
 )
 
+/** A tag or category. */
+@Serializable
+data class Organizer(val id: String, val name: String = "", val slug: String = "")
+
+@Serializable
+data class OrganizerPage(val items: List<Organizer> = emptyList())
+
 @Serializable
 data class RecipePage(
     val items: List<RecipeSummary> = emptyList(),

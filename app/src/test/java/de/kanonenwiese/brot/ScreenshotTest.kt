@@ -36,6 +36,8 @@ import de.kanonenwiese.brot.plan.idealWaits
 import de.kanonenwiese.brot.plan.schedule
 import de.kanonenwiese.brot.ui.BakeContent
 import de.kanonenwiese.brot.ui.BakeTile
+import de.kanonenwiese.brot.bake.BakeShare
+import de.kanonenwiese.brot.ui.ImportContent
 import de.kanonenwiese.brot.ui.BrotCard
 import de.kanonenwiese.brot.ui.CalendarChoice
 import de.kanonenwiese.brot.ui.PlanningContent
@@ -185,6 +187,13 @@ class ScreenshotTest {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BakeTile(bake, at(11, 9, 30).toInstant().toEpochMilli()) {}
             BakeTile(bake.copy(done = 4, finished = true), 0L) {}
+        }
+    }
+
+    @Test
+    fun importShared() = shoot("geteilt") {
+        Scaffold(topBar = { BrotTopBar("Geteilter Backvorgang", onBack = {}) }) { p ->
+            ImportContent(Modifier.padding(p), BakeShare.decode(BakeShare.link(bake))!!, null) {}
         }
     }
 }

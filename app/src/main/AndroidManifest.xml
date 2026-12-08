@@ -26,6 +26,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share links: the web page (also for people without the app) … -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="doenke.github.io" android:pathPrefix="/brot/teilen" />
+            </intent-filter>
+            <!-- … and the page's "In Brot-Timer öffnen" button. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="brot" android:host="teilen" />
+            </intent-filter>
         </activity>
 
         <receiver android:name=".alarm.AlarmReceiver" android:exported="false" />

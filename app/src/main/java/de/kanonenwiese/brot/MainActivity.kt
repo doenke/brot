@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.kanonenwiese.brot.alarm.Alarms
 import de.kanonenwiese.brot.ui.BakeScreen
+import de.kanonenwiese.brot.ui.ImportScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -30,18 +31,26 @@ import kotlinx.serialization.Serializable
 @Serializable data class PlanEditorRoute(val slug: String)
 @Serializable data class PlanningRoute(val slug: String)
 @Serializable data class BakeRoute(val id: String)
+@Serializable data class ImportRoute(val link: String)
 
 class MainActivity : ComponentActivity() {
     private var openBake by mutableStateOf<String?>(null)
+    private var openLink by mutableStateOf<String?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        read(intent)
+    }
+
+    /** From a notification (extra "bake") or a share link (https://…/brot/teilen/#… or brot://teilen#…). */
+    private fun read(intent: Intent) {
         openBake = intent.getStringExtra(Alarms.EXTRA_BAKE)
+        openLink = intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openBake = intent.getStringExtra(Alarms.EXTRA_BAKE)
+        if (savedInstanceState == null) read(intent)
         // Dark bar on top (like the header card), light content below.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
@@ -53,6 +62,13 @@ class MainActivity : ComponentActivity() {
                     if (open != null) {
                         nav.navigate(BakeRoute(open)) { popUpTo<HomeRoute>() }
                         openBake = null
+                    }
+                }
+                val link = openLink
+                LaunchedEffect(link) {
+                    if (link != null) {
+                        nav.navigate(ImportRoute(link))
+                        openLink = null
                     }
                 }
                 NavHost(nav, startDestination = HomeRoute) {
@@ -78,6 +94,13 @@ class MainActivity : ComponentActivity() {
                             it.toRoute<PlanningRoute>().slug,
                             onBack = { nav.popBackStack() },
                             onStarted = { id -> nav.navigate(BakeRoute(id)) { popUpTo<HomeRoute>() } },
+                        )
+                    }
+                    composable<ImportRoute> {
+                        ImportScreen(
+                            it.toRoute<ImportRoute>().link,
+                            onBack = { if (!nav.popBackStack()) finish() },
+                            onImported = { id -> nav.navigate(BakeRoute(id)) { popUpTo<HomeRoute>() } },
                         )
                     }
                     composable<BakeRoute> {

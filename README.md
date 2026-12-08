@@ -37,7 +37,8 @@ Vorteig ansetzen musst.
 - **Wecker für jeden Handgriff** – mit „Erledigt“ und „+15 min“ direkt in der Benachrichtigung.
   „Erledigt“ plant den Rest ab jetzt neu. Mehrere Brote gleichzeitig gehen auch.
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
-  ihn öffnet, hat Plan und Wecker auf dem eigenen Handy. *(in Arbeit)*
+  ihn öffnet, hat Plan und Wecker auf dem eigenen Handy. Ohne App zeigt der Link den Zeitplan
+  im Browser.
 - **Für sich bleiben** – kein Server, kein Konto, kein Tracking. Die App spricht nur mit deinem
   Mealie; dein API-Token liegt verschlüsselt auf dem Gerät.
 
@@ -75,7 +76,7 @@ Ebenfalls in den *Einstellungen*: von wann bis wann du keine Handgriffe willst, 
 
 ### 3. Backplan anlegen
 
-Auf der Startseite stehen alle Rezepte mit dem Tag oder der Kategorie „brot“ (in den
+Auf der Startseite stehen alle Rezepte mit dem Tag oder der Kategorie „Brot“ (in den
 Einstellungen änderbar). Haben die Schritte in Mealie Zeiten, steht dort schon ein Plan daraus:
 kurze Schritte (bis 20 min) sind Handgriffe, längere 10 Minuten Arbeit und der Rest Wartezeit,
 der letzte Schritt (meist das Backen) zählt ganz. Steht im Text eine Spanne wie „2–3 Stunden“,
@@ -118,6 +119,21 @@ unterdrücken), am Ende noch einmal für „Brot fertig“.
 Laufende Backvorgänge stehen oben auf der Startseite; mehrere gleichzeitig gehen. Jeder hat eine
 eigene Kopie des Plans – ändert jemand das Rezept in Mealie, bleibt der laufende Backvorgang, wie
 er ist. Nach einem Neustart des Handys stellt die App die Wecker von selbst wieder.
+
+### 6. Zusammen backen
+
+Im laufenden Backvorgang oben auf *Teilen* tippen und den Link über Signal, WhatsApp & Co.
+verschicken. Wer ihn mit Brot-Timer öffnet, sieht den Zeitplan und übernimmt ihn mit einem Tipp –
+dann klingeln die Wecker auch dort. Ohne App zeigt der Link den Zeitplan im Browser, mit Knopf zum
+Öffnen in der App und zur Installation.
+
+Der ganze Backvorgang steckt im Link hinter dem `#`; die Seite auf GitHub Pages bekommt ihn nie zu
+sehen und lädt nichts nach. Teilt jemand denselben Backvorgang noch einmal (z. B. nach „+15 min“),
+übernimmst du einfach die neuen Zeiten.
+
+Öffnet der Link im Browser statt in der App, einmal in Android unter *Einstellungen → Apps →
+Brot-Timer → Standardmäßig öffnen* den Link `doenke.github.io` erlauben – oder auf der Seite
+*In Brot-Timer öffnen* tippen.
 
 ## Was Brot-Timer nicht kann
 
@@ -163,6 +179,12 @@ Im Repo unter *Settings → Secrets and variables → Actions* anlegen:
 Passt der Alias nicht genau, nimmt die CI den einzigen Schlüssel im Keystore.
 
 Danach baut die CI bei jeder Änderung an der App ein signiertes Release `v<Version>`.
+
+### Seite zum Teilen (einmalig)
+
+Die Seite für geteilte Backvorgänge liegt in `docs/teilen/`. Im Repo unter *Settings → Pages*
+„Deploy from a branch“, Branch `main`, Ordner `/docs` wählen; dann ist sie unter
+`https://doenke.github.io/brot/teilen/` erreichbar.
 
 ## Lizenz
 

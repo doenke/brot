@@ -29,7 +29,12 @@ data class Bake(
     val done: Int = 0,
     /** The bread is out of the oven (the last step is finished). */
     val finished: Boolean = false,
+    /** Id of the bake this one was shared from (the same bake on several phones shares it). */
+    val origin: String? = null,
 ) {
+    /** Id that stays the same on every phone the bake was shared to. */
+    val shareId: String get() = origin ?: id
+
     val size get() = plan.steps.size
 
     /** Index of the step that is due or comes next; null when all are done. */

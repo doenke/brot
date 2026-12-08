@@ -24,8 +24,8 @@ data class Settings(
     val mealieUrl: String = "",
     /** Decrypted API token, empty if none (or it can no longer be decrypted). */
     val mealieToken: String = "",
-    /** Tag or category slug that marks bread recipes in Mealie. */
-    val breadTag: String = "brot",
+    /** Name (or slug) of the tag or category that marks bread recipes in Mealie. */
+    val breadTag: String = "Brot",
     val quiet: QuietHours = QuietHours(),
     /** Device calendars shown in the planning view. */
     val calendars: Set<Long> = emptySet(),
@@ -57,7 +57,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setMealie(url: String, token: String?, breadTag: String) {
         context.settingsStore.edit {
             it[Keys.mealieUrl] = url.trim().trimEnd('/')
-            it[Keys.breadTag] = breadTag.trim().ifEmpty { "brot" }
+            it[Keys.breadTag] = breadTag.trim().ifEmpty { "Brot" }
         }
         // null = keep the stored token (the field shows only whether one is set).
         if (token != null) context.secretsStore.edit { it[Keys.mealieToken] = SecretBox.seal(token.trim()) }
