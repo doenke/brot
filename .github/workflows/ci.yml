@@ -84,6 +84,8 @@ jobs:
           BROT_KEY_PASSWORD: ${{ secrets.BROT_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$BROT_KEYSTORE"
+          echo "Keystore: $(stat -c %s "$BROT_KEYSTORE") Bytes, $(file -b "$BROT_KEYSTORE")"
+          keytool -list -keystore "$BROT_KEYSTORE" -storepass "$BROT_KEYSTORE_PASSWORD" 2>&1 | grep -iE "type|contains|error|exception" || true
           ./gradlew assembleRelease -PappVersion=${{ needs.version.outputs.app }}
           rm -f "$BROT_KEYSTORE"
           cp app/build/outputs/apk/release/app-release.apk "brot-timer-${{ needs.version.outputs.app }}.apk"
