@@ -1,6 +1,11 @@
 package de.kanonenwiese.brot.ui
 
 import android.Manifest
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalContext
+import de.kanonenwiese.brot.alarm.Alarms
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -65,7 +70,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
-    val repo = app().settings
+    val app = app()
+    val repo = app.settings
     val settings by repo.settings.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
@@ -100,6 +106,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 )
                 QuietCard(s.quiet) { scope.launch { repo.setQuietHours(it) } }
+                AlarmCard(s.preAlarm) { minutes ->
+                    scope.launch {
+                        repo.setPreAlarm(minutes)
+                        Alarms.rescheduleAll(app)
+                    }
+                }
                 CalendarCard(s.calendars) { scope.launch { repo.setCalendars(it) } }
                 Text(
                     "Brot-Timer ${BuildConfig.VERSION_NAME}",
@@ -233,6 +245,29 @@ private fun QuietCard(quiet: QuietHours, onChange: (QuietHours) -> Unit) {
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Abbrechen") } },
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AlarmCard(preAlarm: Int, onChange: (Int) -> Unit) {
+    val context = LocalContext.current
+    SettingsCard("Wecker") {
+        Text(
+            "Vorwarnung vor jedem Handgriff – ein leiser Hinweis, damit du Hände und Arbeitsfläche frei hast, wenn der Wecker klingelt.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 5, 10, 15, 30).forEach { m ->
+                FilterChip(
+                    selected = preAlarm == m,
+                    onClick = { onChange(m) },
+                    label = { Text(if (m == 0) "Aus" else "$m min vorher") },
+                )
+            }
+        }
+        OutlinedButton(onClick = { context.startActivity(Alarms.channelSettings(context)) }) { Text("Ton und Vibration") }
     }
 }
 

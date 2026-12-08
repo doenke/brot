@@ -29,6 +29,8 @@ data class Settings(
     val quiet: QuietHours = QuietHours(),
     /** Device calendars shown in the planning view. */
     val calendars: Set<Long> = emptySet(),
+    /** Minutes before each hands-on step for a quiet pre-warning; 0 = none. */
+    val preAlarm: Int = 0,
 ) {
     val mealieConfigured get() = mealieUrl.isNotBlank() && mealieToken.isNotBlank()
 }
@@ -41,6 +43,7 @@ class SettingsRepository(private val context: Context) {
         val quietEnd = intPreferencesKey("quiet_end")
         val mealieToken = stringPreferencesKey("mealie_token")
         val calendars = stringSetPreferencesKey("calendars")
+        val preAlarm = intPreferencesKey("pre_alarm")
     }
 
     val settings: Flow<Settings> = combine(context.settingsStore.data, context.secretsStore.data) { p, s ->
@@ -51,6 +54,7 @@ class SettingsRepository(private val context: Context) {
             breadTag = p[Keys.breadTag] ?: defaults.breadTag,
             quiet = QuietHours(p[Keys.quietStart] ?: defaults.quiet.start, p[Keys.quietEnd] ?: defaults.quiet.end),
             calendars = p[Keys.calendars]?.mapNotNull { it.toLongOrNull() }?.toSet() ?: emptySet(),
+            preAlarm = p[Keys.preAlarm] ?: defaults.preAlarm,
         )
     }
 
@@ -72,5 +76,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setCalendars(ids: Set<Long>) {
         context.settingsStore.edit { it[Keys.calendars] = ids.map(Long::toString).toSet() }
+    }
+
+    suspend fun setPreAlarm(minutes: Int) {
+        context.settingsStore.edit { it[Keys.preAlarm] = minutes.coerceAtLeast(0) }
     }
 }

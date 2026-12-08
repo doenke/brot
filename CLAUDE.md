@@ -58,13 +58,14 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   `PlanningRoute`, `BakeRoute`, `SettingsRoute`; Benachrichtigung öffnet über Extra `bake`, `singleTop`).
   `BrotApp.kt` hält die Singletons (`settings`, `mealie`, `calendars`, `bakes`), in Compose über `app()`.
 - `bake/Bake.kt` – laufender Backvorgang (Plan-Kopie, Wartezeiten, Startzeit je Schritt in ms, `done`):
-  `markDone` (Rest ab jetzt neu), `snooze`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
-  „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow. `bake/Share.kt` – Teilen-Link
+  `markDone` (Rest ab jetzt neu), `snooze`, `setWait`/`bringForward` (ändern die Wartezeit davor über `moveTo`),
+  `preAlarms(now, lead)`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
+  „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow, `update(undoable = true)` + `undo` (nur im Speicher). `bake/Share.kt` – Teilen-Link
   `https://brot.kanonenwiese.de/teilen/#…` bzw. `brot://teilen#…` (JSON → raw deflate → base64url, nur im
   Fragment); `origin`/`shareId` hält denselben Backvorgang auf mehreren Handys zusammen (erneutes Teilen
   aktualisiert). Seite für den Browser: `web/teilen/index.html` (ohne Nachladen).
 - `alarm/Alarms.kt` – `setAlarmClock` (USE_EXACT_ALARM ab 33, SCHEDULE_EXACT_ALARM bis 32), Kanäle
-  „Handgriffe“ (Weckton, `FLAG_INSISTENT`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
+  „Handgriffe“ (Weckton, `FLAG_INSISTENT`), „Vorwarnung“ (`ACTION_PRE`, Einstellung `preAlarm`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
   für App und Benachrichtigung. `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
   Zeit-/Zonenwechsel, Update.
 - `data/Calendars.kt` – Gerätekalender über CalendarContract (nur lesen, `READ_CALENDAR`), Termine über
@@ -96,5 +97,6 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 2. ~~Planungsansicht mit Kalendern~~ (erledigt; noch nicht gespeichert – das kommt mit den Backvorgängen).
 3. ~~Wecker, Benachrichtigung mit „Erledigt“/„+15 min“, mehrere Backvorgänge~~ (erledigt; nicht auf echtem
    Gerät getestet).
-4. Live-Modus ausbauen (z. B. Wartezeit live dehnen, Rückgängig, Erinnerung vor dem Handgriff).
+4. ~~Live-Modus: Countdown, Wartezeit live dehnen, „Schon so weit“, Rückgängig, Vorwarnung~~ (erledigt; nicht auf
+   echtem Gerät getestet).
 5. ~~Teilen eines Backvorgangs als Link~~ (erledigt).

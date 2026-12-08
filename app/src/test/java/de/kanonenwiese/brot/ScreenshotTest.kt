@@ -183,6 +183,14 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h1000dp-xxhdpi")
+    fun bakeDue() = shoot("backen-faellig") {
+        Scaffold(topBar = { BrotTopBar("Roggenmischbrot", onBack = {}) }) { p ->
+            BakeContent(Modifier.padding(p), bake, QuietHours(), bake.starts[1] + 7 * 60_000L, {}, {}, {})
+        }
+    }
+
+    @Test
     fun bakeTiles() = shoot("laufend") {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BakeTile(bake, at(11, 9, 30).toInstant().toEpochMilli()) {}

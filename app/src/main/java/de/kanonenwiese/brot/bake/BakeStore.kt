@@ -20,6 +20,9 @@ class BakeStore(context: Context) {
     private val lock = Mutex()
     private val state = MutableStateFlow(read())
 
+    /** State before the last undoable change per bake (in memory only: undo is for the moment after a tap). */
+    private val previous = java.util.concurrent.ConcurrentHashMap<String, Bake>()
+
     val bakes: StateFlow<List<Bake>> = state.asStateFlow()
 
     fun get(id: String): Bake? = state.value.firstOrNull { it.id == id }
@@ -27,14 +30,28 @@ class BakeStore(context: Context) {
     private fun read(): List<Bake> =
         runCatching { if (file.exists()) json.decodeFromString(serializer, file.readText()) else emptyList() }.getOrDefault(emptyList())
 
-    /** Changes the bake with [id] (null from [change] removes it) and returns the new value. */
-    suspend fun update(id: String, change: (Bake) -> Bake?): Bake? = lock.withLock {
+    /**
+     * Changes the bake with [id] (null from [change] removes it) and returns the new value. With [undoable]
+     * the old state is kept for [undo].
+     */
+    suspend fun update(id: String, undoable: Boolean = false, change: (Bake) -> Bake?): Bake? = lock.withLock {
         val old = state.value
         val current = old.firstOrNull { it.id == id } ?: return@withLock null
         val new = change(current)
+        if (undoable && new != null && new != current) previous[id] = current
         val list = if (new == null) old.filter { it.id != id } else old.map { if (it.id == id) new else it }
         write(list)
         new
+    }
+
+    fun canUndo(id: String) = previous.containsKey(id)
+
+    /** Back to the state before the last undoable change; null if there is none. */
+    suspend fun undo(id: String): Bake? = lock.withLock {
+        val prev = previous.remove(id) ?: return@withLock null
+        if (state.value.none { it.id == id }) return@withLock null
+        write(state.value.map { if (it.id == id) prev else it })
+        prev
     }
 
     suspend fun add(bake: Bake) = lock.withLock { write(state.value + bake) }

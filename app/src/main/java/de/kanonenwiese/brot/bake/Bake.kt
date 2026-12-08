@@ -53,15 +53,53 @@ data class Bake(
         return copy(done = i + 1, starts = retime(starts, i + 1, now + waitAfter(i) * MINUTE))
     }
 
-    /** Step [i] [minutes] later (from now if it is already due), later steps with it. */
+    /** Step [i] [minutes] later (from now if it is already due), later steps with it. The wait before it grows. */
     fun snooze(i: Int, minutes: Int, now: Long): Bake {
         if (i < done || i >= size) return this
-        val from = maxOf(starts[i], now - now % MINUTE)
-        return copy(starts = retime(starts, i, from + minutes * MINUTE))
+        val at = maxOf(starts[i], floorMinute(now)) + minutes * MINUTE
+        return moveTo(i, at)
+    }
+
+    /** When the wait after step [i] started (or will start): the next step's start minus the wait. */
+    fun waitStart(i: Int): Long = starts[i + 1] - waitAfter(i) * MINUTE
+
+    /**
+     * Wait after step [i] set to [minutes] (within its limits), the following steps move with it.
+     * The next step never moves into the past: then it is due now.
+     */
+    fun setWait(i: Int, minutes: Int, now: Long): Bake {
+        val w = plan.steps.getOrNull(i)?.wait ?: return this
+        if (i + 1 >= size || i + 1 < done) return this
+        val at = maxOf(waitStart(i) + minutes.coerceIn(w.min, w.max) * MINUTE, floorMinute(now))
+        return moveTo(i + 1, at)
+    }
+
+    /** The dough is ready early (or you want to start now): step [i] is due now, the rest follows. */
+    fun bringForward(i: Int, now: Long): Bake {
+        if (i < done || i >= size || starts[i] <= now) return this
+        return moveTo(i, floorMinute(now))
+    }
+
+    /** Step [i] starts at [at]; the wait before it absorbs the change, later steps keep their waits. */
+    private fun moveTo(i: Int, at: Long): Bake {
+        val newWaits = if (i > 0 && plan.steps[i - 1].wait != null) {
+            waits.toMutableList().also { it[i - 1] = maxOf(0, ((at - waitStart(i - 1)) / MINUTE).toInt()) }
+        } else {
+            waits
+        }
+        return copy(waits = newWaits, starts = retime(starts, i, at))
+    }
+
+    /** Pre-warnings [lead] minutes before each hands-on step still to come: (index, time). */
+    fun preAlarms(now: Long, lead: Int): List<Pair<Int, Long>> {
+        if (finished || lead <= 0) return emptyList()
+        return (done until size).map { it to starts[it] - lead * MINUTE }.filter { it.second > now }
     }
 
     /** The alarm of step [i] went off: everything before it counts as done. */
     fun reached(i: Int): Bake = if (i > done && i <= size) copy(done = minOf(i, size)) else this
+
+    private fun floorMinute(t: Long) = t - t % MINUTE
 
     /** Starts from [i] on: step i at [at], the following ones after their hands-on time and wait. */
     private fun retime(old: List<Long>, i: Int, at: Long): List<Long> {

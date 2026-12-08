@@ -4,6 +4,14 @@ import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import de.kanonenwiese.brot.bake.BakeShare
 import androidx.compose.foundation.background
@@ -66,12 +74,12 @@ import java.time.ZonedDateTime
 
 private fun at(millis: Long): ZonedDateTime = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
 
-/** Current time, refreshed every 20 seconds. */
+/** Current time, refreshed every [every] milliseconds. */
 @Composable
-internal fun rememberNow(): Long {
-    val now by produceState(System.currentTimeMillis()) {
+internal fun rememberNow(every: Long = 20_000): Long {
+    val now by produceState(System.currentTimeMillis(), every) {
         while (true) {
-            delay(20_000)
+            delay(every - System.currentTimeMillis() % every)
             value = System.currentTimeMillis()
         }
     }
@@ -84,6 +92,15 @@ internal fun untilText(millis: Long, now: Long): String {
     return if (minutes <= 0) "jetzt" else "in ${formatDuration(minutes)}"
 }
 
+/** Countdown "1:23:45" / "12:05" (rounded up to the second). */
+internal fun countdown(millis: Long): String {
+    val total = ((millis.coerceAtLeast(0) + 999) / 1000).toInt()
+    val h = total / 3600
+    val m = total % 3600 / 60
+    val sec = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+}
+
 @Composable
 fun BakeScreen(id: String, onBack: () -> Unit) {
     val a = app()
@@ -94,7 +111,26 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
     val bake = bakes.firstOrNull { it.id == id }
 
     val context = LocalContext.current
-    Scaffold(topBar = {
+    val snackbar = remember { SnackbarHostState() }
+    // Every change from here can be taken back for a moment.
+    fun act(message: (Bake) -> String, action: suspend () -> Bake?) {
+        scope.launch {
+            val changed = action() ?: return@launch
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message(changed), actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) Alarms.undo(a, id)
+        }
+    }
+
+    // The kitchen tablet should not go dark while the dough waits.
+    val view = LocalView.current
+    val keepOn = bake != null && !bake.finished
+    DisposableEffect(keepOn) {
+        view.keepScreenOn = keepOn
+        onDispose { view.keepScreenOn = false }
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         BrotTopBar(bake?.recipeName ?: "Backvorgang", onBack = onBack, actions = {
             if (bake != null && !bake.finished) {
                 IconButton(onClick = { context.startActivity(shareIntent(bake)) }) {
@@ -111,9 +147,15 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
             Modifier.padding(padding),
             bake,
             settings?.quiet ?: QuietHours(),
-            rememberNow(),
-            onDone = { scope.launch { Alarms.done(a, id, it) } },
-            onSnooze = { scope.launch { Alarms.snooze(a, id, it) } },
+            rememberNow(1000),
+            onDone = { act({ b -> "Erledigt. " + Alarms.nextText(b) }) { Alarms.done(a, id, it) } },
+            onSnooze = { i -> act({ b -> "${b.plan.steps[i].name} um ${Alarms.clock(b.starts[i])}" }) { Alarms.snooze(a, id, i) } },
+            onWait = { i, minutes ->
+                act({ b -> "${b.plan.steps[i].wait?.name ?: "Wartezeit"} ${formatDuration(b.waitAfter(i))}, weiter um ${Alarms.clock(b.starts[i + 1])}" }) {
+                    Alarms.setWait(a, id, i, minutes)
+                }
+            },
+            onNow = { i -> act({ b -> "${b.plan.steps[i].name} jetzt – der Rest rückt nach" }) { Alarms.bringForward(a, id, i) } },
             onRemove = { if (bake.finished) scope.launch { Alarms.remove(a, id); onBack() } else confirmCancel = true },
         )
     }
@@ -154,6 +196,8 @@ internal fun BakeContent(
     onDone: (Int) -> Unit,
     onSnooze: (Int) -> Unit,
     onRemove: () -> Unit,
+    onWait: (step: Int, minutes: Int) -> Unit = { _, _ -> },
+    onNow: (Int) -> Unit = {},
 ) {
     ContentColumn(modifier) {
         Column(
@@ -177,7 +221,7 @@ internal fun BakeContent(
                 }
                 OverviewBar(bake.toSchedule(ZoneId.systemDefault(), quiet), quiet, emptyList())
             }
-            CurrentStep(bake, now, onDone, onSnooze, onRemove)
+            CurrentStep(bake, now, onDone, onSnooze, onRemove, onWait, onNow)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Alle Schritte", style = MaterialTheme.typography.titleMedium)
                 bake.plan.steps.forEachIndexed { i, s ->
@@ -214,7 +258,15 @@ internal fun BakeContent(
 }
 
 @Composable
-private fun CurrentStep(bake: Bake, now: Long, onDone: (Int) -> Unit, onSnooze: (Int) -> Unit, onRemove: () -> Unit) {
+private fun CurrentStep(
+    bake: Bake,
+    now: Long,
+    onDone: (Int) -> Unit,
+    onSnooze: (Int) -> Unit,
+    onRemove: () -> Unit,
+    onWait: (Int, Int) -> Unit,
+    onNow: (Int) -> Unit,
+) {
     Surface(shape = RoundedCornerShape(20.dp), color = Color.White, border = BorderStroke(1.dp, Color(0xFFEDE3D5))) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val i = bake.current
@@ -226,30 +278,128 @@ private fun CurrentStep(bake: Bake, now: Long, onDone: (Int) -> Unit, onSnooze: 
             }
             val s = bake.plan.steps[i]
             val due = bake.starts[i] <= now
-            Text(
-                if (due) "Jetzt dran" else "Als Nächstes um ${Alarms.clock(bake.starts[i])} (${untilText(bake.starts[i], now)})",
-                color = if (due) BrotColors.Crust else BrotColors.Muted,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(s.name, fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
-            Text(
-                buildString {
-                    append("${formatDuration(s.active)} aktiv")
-                    s.wait?.takeIf { i < bake.size - 1 }?.let { append(", danach ${it.name} ${formatDuration(bake.waitAfter(i))}") }
-                },
-                color = BrotColors.Muted,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { onDone(i) }, modifier = Modifier.height(48.dp)) { Text("Erledigt") }
-                OutlinedButton(onClick = { onSnooze(i) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
+            val waiting = !due && i > 0 && bake.plan.steps[i - 1].wait != null
+            when {
+                due -> {
+                    val late = ((now - bake.starts[i]) / 60_000).toInt()
+                    Text(
+                        if (late >= 1) "Jetzt dran · seit ${formatDuration(late)}" else "Jetzt dran",
+                        color = BrotColors.Crust,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    StepTitle(bake, i)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { onDone(i) }, modifier = Modifier.height(48.dp)) { Text("Erledigt") }
+                        OutlinedButton(onClick = { onSnooze(i) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
+                    }
+                    Hint("„Erledigt“ plant den Rest ab jetzt neu. „+${Alarms.SNOOZE_MINUTES} min“ schiebt diesen und alle folgenden Schritte.")
+                }
+                waiting -> RunningWait(bake, i - 1, now, onWait, onNow, onSnooze)
+                else -> {
+                    Text(
+                        "Los geht’s um ${Alarms.clock(bake.starts[i])}",
+                        color = BrotColors.Muted,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    BigCountdown(bake.starts[i] - now)
+                    StepTitle(bake, i)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { onNow(i) }, modifier = Modifier.height(48.dp)) { Text("Jetzt anfangen") }
+                        OutlinedButton(onClick = { onSnooze(i) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
+                    }
+                    Hint("„Jetzt anfangen“ zieht den ganzen Plan nach vorn.")
+                }
             }
-            Text(
-                "„Erledigt“ plant den Rest ab jetzt neu. „+${Alarms.SNOOZE_MINUTES} min“ schiebt diesen und alle folgenden Schritte.",
-                style = MaterialTheme.typography.bodySmall,
-                color = BrotColors.Muted,
-            )
         }
     }
+}
+
+@Composable
+private fun StepTitle(bake: Bake, i: Int) {
+    val s = bake.plan.steps[i]
+    Text(s.name, fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+    Text(
+        buildString {
+            append("${formatDuration(s.active)} aktiv")
+            s.wait?.takeIf { i < bake.size - 1 }?.let { append(", danach ${it.name} ${formatDuration(bake.waitAfter(i))}") }
+        },
+        color = BrotColors.Muted,
+    )
+}
+
+@Composable
+private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = BrotColors.Muted)
+
+@Composable
+private fun BigCountdown(millis: Long) = Text(
+    countdown(millis),
+    fontFamily = Bricolage,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 44.sp,
+    color = BrotColors.Dark,
+)
+
+/** The wait after step [w] is running: countdown, progress, stretch or shorten it, or go on early. */
+@Composable
+private fun RunningWait(
+    bake: Bake,
+    w: Int,
+    now: Long,
+    onWait: (Int, Int) -> Unit,
+    onNow: (Int) -> Unit,
+    onSnooze: (Int) -> Unit,
+) {
+    val wait = bake.plan.steps[w].wait ?: return
+    val next = w + 1
+    val from = bake.waitStart(w)
+    val to = bake.starts[next]
+    val minutes = bake.waitAfter(w)
+    val step = wait.step.coerceAtLeast(5)
+    Text("Läuft: ${wait.name}", color = BrotColors.Crust, fontWeight = FontWeight.SemiBold)
+    BigCountdown(to - now)
+    LinearProgressIndicator(
+        progress = { if (to > from) ((now - from).toFloat() / (to - from)).coerceIn(0f, 1f) else 1f },
+        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+        color = BrotColors.Crust,
+        trackColor = Color(0xFFEADFCF),
+        drawStopIndicator = {},
+    )
+    if (wait.min != wait.max) {
+        Text(
+            "frühestens ${Alarms.clock(from + wait.min * 60_000L)} · spätestens ${Alarms.clock(from + wait.max * 60_000L)}",
+            fontSize = 13.sp,
+            color = BrotColors.Muted,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { onWait(w, maxOf(wait.min, minutes - step)) },
+                enabled = minutes > wait.min && to - step * 60_000L > now,
+                modifier = Modifier.height(44.dp),
+            ) { Text("−$step") }
+            Text(
+                formatDuration(minutes),
+                Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            OutlinedButton(
+                onClick = { onWait(w, minOf(wait.max, minutes + step)) },
+                enabled = minutes < wait.max,
+                modifier = Modifier.height(44.dp),
+            ) { Text("+$step") }
+        }
+    }
+    Text(
+        "Danach: ${bake.plan.steps[next].name} um ${Alarms.clock(to)}",
+        fontFamily = Bricolage,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 18.sp,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = { onNow(next) }, modifier = Modifier.height(48.dp)) { Text("Schon so weit") }
+        OutlinedButton(onClick = { onSnooze(next) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
+    }
+    Hint("Der Teig ist früher so weit? „Schon so weit“ macht den nächsten Handgriff jetzt fällig, der Rest rückt nach.")
 }
 
 /** Card for the start page: recipe, next step and when. */

@@ -51,6 +51,48 @@ class BakeTest {
         assertEquals(ms(9, 25), late.starts[0])
     }
 
+    @Test fun snoozeStretchesWaitBefore() {
+        val b = bake.markDone(0, ms(9, 15)).snooze(1, 15, ms(12, 15))
+        assertEquals(195, b.waits[0])
+        assertEquals(60, b.waits[1])
+    }
+
+    @Test fun setWaitWithinLimits() {
+        val b = bake.markDone(0, ms(9, 15))
+        assertEquals(ms(9, 15), b.waitStart(0))
+        val shorter = b.setWait(0, 150, ms(10))
+        assertEquals(listOf(ms(9), ms(11, 45), ms(12, 55)), shorter.starts)
+        assertEquals(150, shorter.waits[0])
+        // Clamped to the maximum of 4 hours.
+        assertEquals(ms(13, 15), b.setWait(0, 300, ms(10)).starts[1])
+        // Never into the past: then the next step is due now.
+        val past = b.setWait(0, 120, ms(11, 30))
+        assertEquals(ms(11, 30), past.starts[1])
+        assertEquals(135, past.waits[0])
+    }
+
+    @Test fun bringForwardMakesStepDueNow() {
+        val b = bake.markDone(0, ms(9, 15)).bringForward(1, ms(11) + 20_000)
+        assertEquals(listOf(ms(9), ms(11), ms(12, 10)), b.starts)
+        assertEquals(105, b.waits[0])
+        // Starting the first step early moves the whole plan.
+        assertEquals(listOf(ms(8, 30), ms(11, 45), ms(12, 55)), bake.bringForward(0, ms(8, 30)).starts)
+        // Nothing to do for a step that is already due.
+        assertEquals(b, b.bringForward(1, ms(11, 5)))
+    }
+
+    @Test fun preAlarmsBeforeOpenSteps() {
+        assertEquals(listOf(0 to ms(8, 50), 1 to ms(12, 5), 2 to ms(13, 15)), bake.preAlarms(ms(8), 10))
+        assertEquals(listOf(1 to ms(12, 5), 2 to ms(13, 15)), bake.preAlarms(ms(9), 10))
+        assertEquals(emptyList<Pair<Int, Long>>(), bake.preAlarms(ms(8), 0))
+    }
+
+    @Test fun countdownText() {
+        assertEquals("1:02:03", de.kanonenwiese.brot.ui.countdown(3_723_000))
+        assertEquals("1:06", de.kanonenwiese.brot.ui.countdown(65_500))
+        assertEquals("0:00", de.kanonenwiese.brot.ui.countdown(-5))
+    }
+
     @Test fun alarmsOnlyInFuture() {
         assertEquals(listOf(1 to ms(12, 15), 2 to ms(13, 25), 3 to ms(14, 10)), bake.alarms(ms(10)))
         val b = bake.reached(2)

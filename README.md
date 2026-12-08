@@ -17,7 +17,7 @@ kein Konto, kein Tracking, keine Werbung.
 
 | Rezepte | Planen | Backen | Geteilt |
 | --- | --- | --- | --- |
-| ![Startseite mit Brotrezepten aus Mealie](docs/screenshots/rezepte.png) | ![Planungsansicht mit Übersichtsleiste, Nachtstunden und Zeitleiste](docs/screenshots/planen.png) | ![Laufender Backvorgang mit „Erledigt“ und „+15 min“](docs/screenshots/backen.png) | ![Geteilter Backvorgang zum Übernehmen](docs/screenshots/geteilt.png) |
+| ![Startseite mit Brotrezepten aus Mealie](docs/screenshots/rezepte.png) | ![Planungsansicht mit Übersichtsleiste, Nachtstunden und Zeitleiste](docs/screenshots/planen.png) | ![Laufender Backvorgang mit Countdown der Gare, −/+ und „Schon so weit“](docs/screenshots/backen.png) | ![Geteilter Backvorgang zum Übernehmen](docs/screenshots/geteilt.png) |
 
 ## Was Brot-Timer für dich macht
 
@@ -37,6 +37,8 @@ kein Konto, kein Tracking, keine Werbung.
   er trägt nichts ein.
 - **Wecker für jeden Handgriff** – mit „Erledigt“ und „+15 min“ direkt in der Benachrichtigung.
   „Erledigt“ plant den Rest ab jetzt neu. Mehrere Brote gleichzeitig gehen auch.
+- **Live während der Gare** – Countdown bis zum nächsten Handgriff, Wartezeit unterwegs
+  verlängern oder kürzen, „Schon so weit“, Rückgängig und auf Wunsch eine Vorwarnung.
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
   ihn öffnet, hat Plan und Wecker auf dem eigenen Handy. Ohne App zeigt der Link den Zeitplan
   im Browser.
@@ -118,6 +120,23 @@ unterdrücken), am Ende noch einmal für „Brot fertig“.
   weiteren Wecker rücken mit.
 - **+15 min**: dieser und alle folgenden Handgriffe eine Viertelstunde später.
 - Reagierst du nicht, klingelt der nächste Wecker trotzdem zur geplanten Zeit.
+
+Während eine Gare läuft, zeigt die App einen großen Countdown bis zum nächsten Handgriff, einen
+Fortschrittsbalken und den Rahmen des Rezepts (*frühestens … · spätestens …*):
+
+- **−/+** verkürzt oder verlängert die laufende Wartezeit in Rezept-Schritten, aber nur innerhalb
+  dieses Rahmens. Alles Weitere rückt mit.
+- **Schon so weit**: Der Teig ist früher fertig? Dann ist der nächste Handgriff jetzt dran.
+  Vor dem ersten Schritt heißt der Knopf *Jetzt anfangen* und zieht den ganzen Plan nach vorn.
+- **Rückgängig**: Nach jedem Tipp (Erledigt, +15 min, −/+, Schon so weit) kann man ihn unten
+  für einen Moment zurücknehmen.
+- Der Bildschirm bleibt an, solange der Backvorgang offen ist. Das ist praktisch fürs Tablet
+  in der Küche.
+
+In den Einstellungen unter **Wecker** lässt sich eine **Vorwarnung** 5, 10, 15 oder 30 Minuten
+vor jedem Handgriff einschalten: ein leiser Hinweis mit „+15 min“, den der eigentliche Wecker
+dann ersetzt. *Ton und Vibration* öffnet die Android-Einstellungen der drei Kanäle
+(Handgriffe, Vorwarnung, Stand).
 
 Laufende Backvorgänge stehen oben auf der Startseite; mehrere gleichzeitig gehen. Jeder hat eine
 eigene Kopie des Plans – ändert jemand das Rezept in Mealie, bleibt der laufende Backvorgang, wie

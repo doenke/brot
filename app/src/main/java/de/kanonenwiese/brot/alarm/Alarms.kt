@@ -21,6 +21,7 @@ import de.kanonenwiese.brot.bake.Bake
 import de.kanonenwiese.brot.bake.BakeShare
 import de.kanonenwiese.brot.bake.SharedBake
 import de.kanonenwiese.brot.plan.formatDuration
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.ZoneId
 
@@ -29,12 +30,14 @@ object Alarms {
     const val ACTION_FIRE = "de.kanonenwiese.brot.FIRE"
     const val ACTION_DONE = "de.kanonenwiese.brot.DONE"
     const val ACTION_SNOOZE = "de.kanonenwiese.brot.SNOOZE"
+    const val ACTION_PRE = "de.kanonenwiese.brot.PRE"
     const val EXTRA_BAKE = "bake"
     const val EXTRA_STEP = "step"
     const val SNOOZE_MINUTES = 15
 
     private const val CHANNEL_ALARM = "handgriffe"
     private const val CHANNEL_STATUS = "stand"
+    private const val CHANNEL_PRE = "vorwarnung"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -52,6 +55,11 @@ object Alarms {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_STATUS, "Stand", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Bestätigung nach „Erledigt“ oder „+15 min“"
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRE, "Vorwarnung", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Kurzer Hinweis einige Minuten vor dem Handgriff (einstellbar)"
             },
         )
     }
@@ -73,10 +81,26 @@ object Alarms {
     }
 
     suspend fun done(app: BrotApp, id: String, step: Int, now: Long = System.currentTimeMillis()): Bake? =
-        app.bakes.update(id) { it.markDone(step, now) }?.also { schedule(app, it) }
+        change(app, id) { it.markDone(step, now) }
 
     suspend fun snooze(app: BrotApp, id: String, step: Int, now: Long = System.currentTimeMillis()): Bake? =
-        app.bakes.update(id) { it.snooze(step, SNOOZE_MINUTES, now) }?.also { schedule(app, it) }
+        change(app, id) { it.snooze(step, SNOOZE_MINUTES, now) }
+
+    /** Running wait after [step] set to [minutes]. */
+    suspend fun setWait(app: BrotApp, id: String, step: Int, minutes: Int, now: Long = System.currentTimeMillis()): Bake? =
+        change(app, id) { it.setWait(step, minutes, now) }
+
+    /** Step [step] is due now ("Schon so weit"). */
+    suspend fun bringForward(app: BrotApp, id: String, step: Int, now: Long = System.currentTimeMillis()): Bake? =
+        change(app, id) { it.bringForward(step, now) }
+
+    suspend fun undo(app: BrotApp, id: String): Bake? = app.bakes.undo(id)?.also {
+        schedule(app, it)
+        NotificationManagerCompat.from(app).cancel(notificationId(id))
+    }
+
+    private suspend fun change(app: BrotApp, id: String, change: (Bake) -> Bake): Bake? =
+        app.bakes.update(id, undoable = true, change)?.also { schedule(app, it) }
 
     suspend fun remove(app: BrotApp, id: String) {
         app.bakes.get(id)?.let { cancel(app, it) }
@@ -84,19 +108,30 @@ object Alarms {
         NotificationManagerCompat.from(app).cancel(notificationId(id))
     }
 
-    /** Sets the alarms of all running bakes again (after a restart or a time change). */
-    fun rescheduleAll(app: BrotApp) = app.bakes.bakes.value.forEach { schedule(app, it) }
+    /** Sets the alarms of all running bakes again (after a restart, a time change or new settings). */
+    suspend fun rescheduleAll(app: BrotApp) = app.bakes.bakes.value.forEach { schedule(app, it) }
 
     // ---- AlarmManager ----
 
-    fun schedule(context: Context, bake: Bake) {
-        cancel(context, bake)
-        val am = context.getSystemService(AlarmManager::class.java)
+    suspend fun schedule(app: BrotApp, bake: Bake) {
+        cancel(app, bake)
+        val am = app.getSystemService(AlarmManager::class.java)
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
-        bake.alarms(System.currentTimeMillis()).forEach { (step, time) ->
-            val pi = alarmIntent(context, bake.id, step)
+        val now = System.currentTimeMillis()
+        bake.alarms(now).forEach { (step, time) ->
+            val pi = alarmIntent(app, bake.id, step)
             if (exact) {
-                am.setAlarmClock(AlarmManager.AlarmClockInfo(time, openIntent(context, bake.id)), pi)
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(time, openIntent(app, bake.id)), pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
+            }
+        }
+        // Pre-warnings need not be to the second: allowed while idle, but not shown as an alarm clock.
+        val lead = app.settings.settings.first().preAlarm
+        bake.preAlarms(now, lead).forEach { (step, time) ->
+            val pi = broadcast(app, ACTION_PRE, bake.id, step)
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
             }
@@ -105,7 +140,10 @@ object Alarms {
 
     fun cancel(context: Context, bake: Bake) {
         val am = context.getSystemService(AlarmManager::class.java)
-        for (step in 0..bake.size) am.cancel(alarmIntent(context, bake.id, step))
+        for (step in 0..bake.size) {
+            am.cancel(alarmIntent(context, bake.id, step))
+            am.cancel(broadcast(context, ACTION_PRE, bake.id, step))
+        }
     }
 
     private fun alarmIntent(context: Context, id: String, step: Int): PendingIntent =
@@ -162,6 +200,28 @@ object Alarms {
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(notificationId(bake.id), n)
     }
+
+    /** "In 10 min: Dehnen und Falten" – shortly before a hands-on step; the alarm replaces it. */
+    fun preWarn(context: Context, bake: Bake, step: Int, now: Long = System.currentTimeMillis()) {
+        if (!canNotify(context) || step >= bake.size || bake.done > step) return
+        val minutes = ((bake.starts[step] - now + 30_000) / 60_000).coerceAtLeast(1)
+        val n = NotificationCompat.Builder(context, CHANNEL_PRE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("In $minutes min: ${bake.plan.steps[step].name}")
+            .setContentText("${bake.recipeName} · um ${clock(bake.starts[step])}")
+            .setContentIntent(openIntent(context, bake.id))
+            .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
+            .setAutoCancel(true)
+            .setTimeoutAfter(bake.starts[step] - now + 60_000)
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(notificationId(bake.id), n)
+    }
+
+    /** Opens the system settings of the notification channels (sound, vibration). */
+    fun channelSettings(context: Context): Intent =
+        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
 
     /** Quiet confirmation after a button, replacing the ringing notification. */
     fun confirm(context: Context, bake: Bake, text: String) {

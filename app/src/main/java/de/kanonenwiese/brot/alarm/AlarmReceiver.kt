@@ -24,6 +24,7 @@ class AlarmReceiver : BroadcastReceiver() {
                         }
                         if (bake != null) Alarms.ring(app, bake, step)
                     }
+                    Alarms.ACTION_PRE -> app.bakes.get(id)?.let { Alarms.preWarn(app, it, step) }
                     Alarms.ACTION_DONE -> Alarms.done(app, id, step)?.let { Alarms.confirm(app, it, "Erledigt. " + Alarms.nextText(it)) }
                     Alarms.ACTION_SNOOZE -> Alarms.snooze(app, id, step)?.let {
                         Alarms.confirm(app, it, "${it.plan.steps[step].name} um ${Alarms.clock(it.starts[step])}")
@@ -42,7 +43,16 @@ class RescheduleReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED, "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
-            -> Alarms.rescheduleAll(context.applicationContext as BrotApp)
+            -> {
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.Default).launch {
+                    try {
+                        Alarms.rescheduleAll(context.applicationContext as BrotApp)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
         }
     }
 }
