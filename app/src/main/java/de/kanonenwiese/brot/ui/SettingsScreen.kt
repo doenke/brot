@@ -1,5 +1,19 @@
 package de.kanonenwiese.brot.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import de.kanonenwiese.brot.data.DeviceCalendar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,6 +100,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 )
                 QuietCard(s.quiet) { scope.launch { repo.setQuietHours(it) } }
+                CalendarCard(s.calendars) { scope.launch { repo.setCalendars(it) } }
                 Text(
                     "Brot-Timer ${BuildConfig.VERSION_NAME}",
                     Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -218,5 +233,50 @@ private fun QuietCard(quiet: QuietHours, onChange: (QuietHours) -> Unit) {
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Abbrechen") } },
         )
+    }
+}
+
+@Composable
+private fun CalendarCard(selected: Set<Long>, onChange: (Set<Long>) -> Unit) {
+    val calendars = app().calendars
+    var granted by remember { mutableStateOf(calendars.hasPermission()) }
+    val list by produceState<List<DeviceCalendar>?>(null, granted) { value = if (granted) calendars.calendars() else null }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+
+    SettingsCard("Kalender") {
+        Text(
+            "Termine aus diesen Kalendern erscheinen beim Planen neben den Handgriffen. Brot-Timer liest sie nur.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        when {
+            !granted -> OutlinedButton(onClick = { ask.launch(Manifest.permission.READ_CALENDAR) }) { Text("Kalender freigeben") }
+            list == null -> CircularProgressIndicator()
+            list!!.isEmpty() -> Text("Auf diesem Gerät gibt es keine Kalender.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> CalendarChoice(list!!, selected, onChange)
+        }
+    }
+}
+
+@Composable
+internal fun CalendarChoice(list: List<DeviceCalendar>, selected: Set<Long>, onChange: (Set<Long>) -> Unit) {
+    Column {
+        list.forEach { cal ->
+            val on = cal.id in selected
+            Row(
+                Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { onChange(if (it) selected + cal.id else selected - cal.id) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Checkbox(checked = on, onCheckedChange = null)
+                Box(Modifier.size(12.dp).clip(CircleShape).background(Color(cal.color)))
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(cal.name)
+                    if (cal.account.isNotBlank() && cal.account != cal.name) {
+                        Text(cal.account, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }

@@ -28,10 +28,11 @@ Vorteig ansetzen musst.
   Mealie-Anweisungen als Vorlage daneben – auf dem Tablet nebeneinander.
 - **Schieben statt rechnen** – Start verschieben oder sagen, wann das Brot fertig sein soll.
   Wartezeiten innerhalb ihrer Spanne dehnen oder kürzen. Die Nacht siehst du als dunkle Bänder,
-  ein Handgriff in deiner Nachtruhe wird rot. *(in Arbeit)*
+  ein Handgriff in deiner Nachtruhe wird rot. Ein Tipp, und die App sucht die nächste Zeit
+  ohne Nachtgriff.
 - **Deine Termine daneben** – wähle Kalender von deinem Gerät aus, und ihre Termine erscheinen
   im Plan. So siehst du, dass das Falten mit dem Zahnarzt kollidiert. Brot-Timer liest nur,
-  er trägt nichts ein. *(in Arbeit)*
+  er trägt nichts ein.
 - **Wecker für jeden Handgriff** – mit „Erledigt“ und „+15 min“ direkt in der Benachrichtigung.
   „Erledigt“ plant den Rest ab jetzt neu. Mehrere Brote gleichzeitig gehen auch. *(in Arbeit)*
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
@@ -69,7 +70,7 @@ anlegen.
 ### 2. Nachtruhe einstellen
 
 Ebenfalls in den *Einstellungen*: von wann bis wann du keine Handgriffe willst, Standard 23 bis
-7 Uhr.
+7 Uhr, und unter *Kalender* welche Kalender deines Geräts beim Planen erscheinen sollen.
 
 ### 3. Backplan anlegen
 
@@ -81,7 +82,21 @@ Minimum, ideal und Maximum. Zeiten gehen als `45`, `1:30` oder `2h`; Minimum und
 lassen heißt feste Wartezeit. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
 Angaben des Rezepts bleiben unangetastet.
 
-### 4. Planen *(in Arbeit)*
+### 4. Planen
+
+Rezept antippen → *Backen planen*. Oben siehst du Start und Fertig, darunter den ganzen
+Backvorgang als Balken: Nächte dunkel, Handgriffe hell, Wartezeiten gedämpft, Handgriffe in der
+Nachtruhe rot, Termine als farbige Striche. Die App schlägt den ersten Start ab jetzt vor, bei
+dem kein Handgriff in die Nacht fällt.
+
+- *Start* oder *Brot fertig* antippen, um Tag und Uhrzeit festzulegen. Was du festlegst, bleibt
+  stehen; ändern sich Wartezeiten, verschiebt sich das andere Ende.
+- Mit dem Schieberegler bis zu 12 Stunden früher oder später, in Viertelstunden.
+- Mit − und + eine Wartezeit innerhalb ihrer Spanne kürzen oder dehnen.
+- *Ohne Nachtgriff planen* sucht die nächste Zeit, bei der alle Handgriffe außerhalb der
+  Nachtruhe liegen, und passt dafür auch Wartezeiten an.
+
+Termine, die mit einem Handgriff zusammenfallen, stehen direkt beim Schritt.
 
 ### 5. Backen *(in Arbeit)*
 
@@ -124,8 +139,9 @@ Im Repo unter *Settings → Secrets and variables → Actions* anlegen:
 | `BROT_KEYSTORE_BASE64` | Inhalt von `brot-release.jks.b64` |
 | `BROT_KEYSTORE_PASSWORD` | Passwort des Keystores |
 | `BROT_KEY_ALIAS` | `brot` |
+| `BROT_KEY_PASSWORD` | nur nötig, wenn der Schlüssel ein anderes Passwort hat als der Keystore |
 
-Der Schlüssel hat dasselbe Passwort wie der Keystore (PKCS12), ein eigenes Secret dafür braucht es nicht.
+Passt der Alias nicht genau, nimmt die CI den einzigen Schlüssel im Keystore.
 
 Danach baut die CI bei jeder Änderung an der App ein signiertes Release `v<Version>`.
 

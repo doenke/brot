@@ -27,7 +27,15 @@ import de.kanonenwiese.brot.plan.BakePlan
 import de.kanonenwiese.brot.plan.PlanDraft
 import de.kanonenwiese.brot.plan.PlanStep
 import de.kanonenwiese.brot.plan.Wait
+import de.kanonenwiese.brot.data.DeviceCalendar
+import de.kanonenwiese.brot.data.QuietHours
+import de.kanonenwiese.brot.plan.CalendarEvent
 import de.kanonenwiese.brot.ui.BrotCard
+import de.kanonenwiese.brot.ui.CalendarChoice
+import de.kanonenwiese.brot.ui.PlanningContent
+import de.kanonenwiese.brot.ui.PlanningState
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import de.kanonenwiese.brot.ui.BrotTopBar
 import de.kanonenwiese.brot.ui.InstructionsCard
 import de.kanonenwiese.brot.ui.PlanSummary
@@ -111,6 +119,44 @@ class ScreenshotTest {
             Row(Modifier.padding(p).fillMaxSize()) {
                 Box(Modifier.weight(1.2f)) { StepList(drafts, recipe, emptyList(), null, showInstructions = false, onDelete = {}) }
                 Column(Modifier.weight(1f).padding(16.dp)) { InstructionsCard(recipe) }
+            }
+        }
+    }
+
+    private val zone = ZoneId.of("Europe/Berlin")
+    private fun at(day: Int, h: Int, m: Int = 0) = ZonedDateTime.of(2026, 12, day, h, m, 0, 0, zone)
+    private val events = listOf(
+        CalendarEvent("Zahnarzt", at(11, 9).toInstant(), at(11, 10).toInstant(), color = 0xFF3F7CAC.toInt()),
+        CalendarEvent("Elternabend", at(11, 19).toInstant(), at(11, 21).toInstant(), color = 0xFF7A9E4E.toInt()),
+    )
+
+    private fun planning(name: String, start: ZonedDateTime) = shoot(name) {
+        val state = PlanningState(plan, start)
+        Scaffold(topBar = { BrotTopBar("Planen: Roggenmischbrot", onBack = {}) }) { p ->
+            PlanningContent(Modifier.padding(p), state, state.schedule(QuietHours()), QuietHours(), events)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp-xxhdpi")
+    fun planningPhone() = planning("planen-handy", at(11, 6, 45))
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun planningTablet() = planning("planen-tablet", at(10, 20))
+
+    @Test
+    fun calendars() = shoot("kalender") {
+        Column(Modifier.padding(16.dp)) {
+            BrotCard(title = "Kalender") {
+                CalendarChoice(
+                    listOf(
+                        DeviceCalendar(1, "Familie", "nextcloud", 0xFF3F7CAC.toInt()),
+                        DeviceCalendar(2, "Arbeit", "firma@example.org", 0xFF7A9E4E.toInt()),
+                        DeviceCalendar(3, "Feiertage", "Feiertage", 0xFFB8612A.toInt()),
+                    ),
+                    setOf(1L),
+                ) {}
             }
         }
     }

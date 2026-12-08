@@ -45,8 +45,11 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 ## Landkarte (`app/src/main/java/de/kanonenwiese/brot`)
 
 - `MainActivity.kt` – Compose mit Navigation (typsichere Routen `HomeRoute`, `RecipeRoute`, `PlanEditorRoute`,
-  `SettingsRoute`). `BrotApp.kt` hält die Singletons (`settings`, `mealie`), in Compose über `app()`.
-- `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`), Token über
+  `PlanningRoute`, `SettingsRoute`). `BrotApp.kt` hält die Singletons (`settings`, `mealie`, `calendars`), in
+  Compose über `app()`.
+- `data/Calendars.kt` – Gerätekalender über CalendarContract (nur lesen, `READ_CALENDAR`), Termine über
+  `Instances` (Wiederholungen aufgelöst).
+- `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`, Kalender-IDs), Token über
   `data/SecretBox.kt` (Android-Keystore, AES-GCM; `secrets.preferences_pb` ist vom Backup ausgenommen).
 - `mealie/MealieClient.kt` – REST mit `HttpURLConnection` + kotlinx.serialization, nur https,
   deutsche Fehlermeldungen (`MealieException`). Brotrezepte = Tag **oder** Kategorie (zwei Abfragen,
@@ -55,16 +58,19 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
   Minuten), Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
-  `plan/PlanDraft.kt` – Editor-Formular ↔ Plan.
+  `plan/PlanDraft.kt` – Editor-Formular ↔ Plan. `plan/Schedule.kt` – Plan in der Zeit (`schedule` mit
+  `Anchor.START/END`, `touchesQuiet`, `suggestStart`, `findQuietPlan` = nächster Start ohne Nachtgriff mit
+  gierig angepassten Wartezeiten, Nachtbänder und Fenster der Übersichtsleiste).
 - `ui/` – `RecipeListScreen`, `RecipeScreen` (Plan-Übersicht `PlanSummary`), `PlanEditorScreen`
-  (ab 840 dp Breite zweispaltig mit den Mealie-Anweisungen), `SettingsScreen`, `Common.kt`, `theme/`.
+  (ab 840 dp Breite zweispaltig mit den Mealie-Anweisungen), `PlanningScreen` (`PlanningState`, dunkle
+  Kopfkarte mit Übersichtsleiste, Schieberegler, Zeitleiste mit −/+ und Terminen; ab 840 dp zweispaltig),
+  `SettingsScreen` (inkl. Kalenderauswahl), `Common.kt`, `theme/`.
 
 ## Geplant (Reihenfolge)
 
 1. ~~Mealie: Rezeptliste, Backplan in `extras.brot_timer`, Editor~~ (erledigt; Speichern per PATCH ist
    noch nicht gegen ein echtes Mealie getestet).
-2. Planungsansicht: Start/Fertig, Schieberegler ±12 h im 15-min-Raster, Wartezeiten dehnen, Nachtruhe rot,
-   ausgewählte Gerätekalender (CalendarContract, nur lesen) als Termine daneben.
+2. ~~Planungsansicht mit Kalendern~~ (erledigt; noch nicht gespeichert – das kommt mit den Backvorgängen).
 3. Wecker (AlarmManager, exakte Alarme, nach Neustart neu setzen), Benachrichtigung mit „Erledigt“/„+15 min“.
 4. Live-Modus, mehrere Backvorgänge (lokal gespeichert, Kopie des Plans je Backvorgang).
 5. Teilen eines Backvorgangs als Link (Vorschlag: statische Seite auf GitHub Pages mit App Links, Daten

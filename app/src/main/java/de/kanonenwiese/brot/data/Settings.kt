@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -26,6 +27,8 @@ data class Settings(
     /** Tag or category slug that marks bread recipes in Mealie. */
     val breadTag: String = "brot",
     val quiet: QuietHours = QuietHours(),
+    /** Device calendars shown in the planning view. */
+    val calendars: Set<Long> = emptySet(),
 ) {
     val mealieConfigured get() = mealieUrl.isNotBlank() && mealieToken.isNotBlank()
 }
@@ -37,6 +40,7 @@ class SettingsRepository(private val context: Context) {
         val quietStart = intPreferencesKey("quiet_start")
         val quietEnd = intPreferencesKey("quiet_end")
         val mealieToken = stringPreferencesKey("mealie_token")
+        val calendars = stringSetPreferencesKey("calendars")
     }
 
     val settings: Flow<Settings> = combine(context.settingsStore.data, context.secretsStore.data) { p, s ->
@@ -46,6 +50,7 @@ class SettingsRepository(private val context: Context) {
             mealieToken = s[Keys.mealieToken]?.let(SecretBox::open) ?: "",
             breadTag = p[Keys.breadTag] ?: defaults.breadTag,
             quiet = QuietHours(p[Keys.quietStart] ?: defaults.quiet.start, p[Keys.quietEnd] ?: defaults.quiet.end),
+            calendars = p[Keys.calendars]?.mapNotNull { it.toLongOrNull() }?.toSet() ?: emptySet(),
         )
     }
 
@@ -63,5 +68,9 @@ class SettingsRepository(private val context: Context) {
             it[Keys.quietStart] = quiet.start
             it[Keys.quietEnd] = quiet.end
         }
+    }
+
+    suspend fun setCalendars(ids: Set<Long>) {
+        context.settingsStore.edit { it[Keys.calendars] = ids.map(Long::toString).toSet() }
     }
 }

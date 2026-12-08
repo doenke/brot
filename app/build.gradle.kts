@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -28,12 +30,12 @@ android {
         // Release key from the environment (CI secrets); without it the release build stays unsigned.
         val keystore = System.getenv("BROT_KEYSTORE")
         if (keystore != null && file(keystore).exists()) {
+            val key = findReleaseKey(file(keystore))
             create("release") {
                 storeFile = file(keystore)
-                storePassword = System.getenv("BROT_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("BROT_KEY_ALIAS")
-                // keytool creates PKCS12 stores, where the key has the store's password.
-                keyPassword = storePassword
+                storePassword = key.storePassword
+                keyAlias = key.alias
+                keyPassword = key.keyPassword
             }
         }
     }
@@ -87,4 +89,22 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+/** Alias and passwords that actually open the release key (tolerates stray whitespace and PKCS12 vs. JKS). */
+data class ReleaseKey(val storePassword: String, val alias: String, val keyPassword: String)
+
+fun findReleaseKey(store: File): ReleaseKey {
+    val storePw = System.getenv("BROT_KEYSTORE_PASSWORD").orEmpty().trim()
+    val wanted = System.getenv("BROT_KEY_ALIAS").orEmpty().trim()
+    val ks = KeyStore.getInstance(store, storePw.toCharArray())
+    val keys = ks.aliases().toList().filter { ks.isKeyEntry(it) }
+    val alias = keys.firstOrNull { it == wanted } ?: keys.firstOrNull { it.equals(wanted, ignoreCase = true) }
+        ?: keys.singleOrNull()
+        ?: error("Release key: alias not found among ${keys.size} keys in the keystore")
+    if (alias != wanted) logger.warn("Release key: BROT_KEY_ALIAS does not match exactly, using the only/similar alias")
+    val candidates = listOfNotNull(System.getenv("BROT_KEY_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }, storePw)
+    val keyPw = candidates.firstOrNull { pw -> runCatching { ks.getKey(alias, pw.toCharArray()) != null }.getOrDefault(false) }
+        ?: error("Release key: neither BROT_KEY_PASSWORD nor the keystore password opens the key")
+    return ReleaseKey(storePw, alias, keyPw)
 }

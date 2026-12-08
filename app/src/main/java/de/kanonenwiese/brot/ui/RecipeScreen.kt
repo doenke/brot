@@ -36,7 +36,7 @@ import de.kanonenwiese.brot.plan.Wait
 import de.kanonenwiese.brot.plan.formatDuration
 
 @Composable
-fun RecipeScreen(slug: String, onBack: () -> Unit, onEditPlan: () -> Unit) {
+fun RecipeScreen(slug: String, onBack: () -> Unit, onEditPlan: () -> Unit, onPlan: () -> Unit) {
     val repo = app().mealie
     var recipe by remember { mutableStateOf(repo.cachedRecipe(slug)) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -73,14 +73,14 @@ fun RecipeScreen(slug: String, onBack: () -> Unit, onEditPlan: () -> Unit) {
                 Text(r.name, style = MaterialTheme.typography.headlineMedium)
                 r.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                PlanCard(r, onEditPlan)
+                PlanCard(r, onEditPlan, onPlan)
             }
         }
     }
 }
 
 @Composable
-private fun PlanCard(recipe: Recipe, onEditPlan: () -> Unit) {
+private fun PlanCard(recipe: Recipe, onEditPlan: () -> Unit, onPlan: () -> Unit) {
     val plan = recipe.plan
     BrotCard(title = "Backplan") {
         when {
@@ -101,7 +101,10 @@ private fun PlanCard(recipe: Recipe, onEditPlan: () -> Unit) {
             }
             else -> {
                 PlanSummary(plan)
-                OutlinedButton(onClick = onEditPlan) { Text("Plan bearbeiten") }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = onPlan) { Text("Backen planen") }
+                    OutlinedButton(onClick = onEditPlan) { Text("Plan bearbeiten") }
+                }
             }
         }
     }

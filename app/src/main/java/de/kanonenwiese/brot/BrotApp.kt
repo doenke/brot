@@ -1,6 +1,7 @@
 package de.kanonenwiese.brot
 
 import android.app.Application
+import de.kanonenwiese.brot.data.CalendarRepository
 import de.kanonenwiese.brot.data.MealieRepository
 import de.kanonenwiese.brot.data.SettingsRepository
 
@@ -8,4 +9,5 @@ import de.kanonenwiese.brot.data.SettingsRepository
 class BrotApp : Application() {
     val settings by lazy { SettingsRepository(this) }
     val mealie by lazy { MealieRepository(settings) }
+    val calendars by lazy { CalendarRepository(this) }
 }

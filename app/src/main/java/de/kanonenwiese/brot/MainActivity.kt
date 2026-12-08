@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.kanonenwiese.brot.ui.PlanEditorScreen
+import de.kanonenwiese.brot.ui.PlanningScreen
 import de.kanonenwiese.brot.ui.RecipeListScreen
 import de.kanonenwiese.brot.ui.RecipeScreen
 import de.kanonenwiese.brot.ui.SettingsScreen
@@ -20,6 +21,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable data class RecipeRoute(val slug: String)
 @Serializable data class PlanEditorRoute(val slug: String)
+@Serializable data class PlanningRoute(val slug: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,7 +41,15 @@ class MainActivity : ComponentActivity() {
                     composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
                     composable<RecipeRoute> {
                         val slug = it.toRoute<RecipeRoute>().slug
-                        RecipeScreen(slug, onBack = { nav.popBackStack() }, onEditPlan = { nav.navigate(PlanEditorRoute(slug)) })
+                        RecipeScreen(
+                            slug,
+                            onBack = { nav.popBackStack() },
+                            onEditPlan = { nav.navigate(PlanEditorRoute(slug)) },
+                            onPlan = { nav.navigate(PlanningRoute(slug)) },
+                        )
+                    }
+                    composable<PlanningRoute> {
+                        PlanningScreen(it.toRoute<PlanningRoute>().slug, onBack = { nav.popBackStack() })
                     }
                     composable<PlanEditorRoute> {
                         PlanEditorScreen(it.toRoute<PlanEditorRoute>().slug, onDone = { nav.popBackStack() })

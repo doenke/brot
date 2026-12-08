@@ -81,6 +81,7 @@ jobs:
           BROT_KEYSTORE: ${{ runner.temp }}/release.jks
           BROT_KEYSTORE_PASSWORD: ${{ secrets.BROT_KEYSTORE_PASSWORD }}
           BROT_KEY_ALIAS: ${{ secrets.BROT_KEY_ALIAS }}
+          BROT_KEY_PASSWORD: ${{ secrets.BROT_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$BROT_KEYSTORE"
           ./gradlew assembleRelease -PappVersion=${{ needs.version.outputs.app }}
