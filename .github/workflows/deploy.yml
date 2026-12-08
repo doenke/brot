@@ -167,6 +167,8 @@ jobs:
           SFTP_USER=$(printf '%s' "${SFTP_USER:-}" | tr -d '[:space:]')
           SFTP_PORT=$(printf '%s' "${SFTP_PORT:-22}" | tr -d '[:space:]')
           REMOTE_DIR=$(printf '%s' "${REMOTE_DIR:-}" | tr -d '\r\n')
+          # A line break pasted with the password makes the login fail; spaces stay (they may be part of it).
+          SFTP_PASSWORD=$(printf '%s' "${SFTP_PASSWORD:-}" | tr -d '\r\n')
 
           for name in SFTP_HOST SFTP_USER REMOTE_DIR; do
             eval "value=\${$name:-}"
