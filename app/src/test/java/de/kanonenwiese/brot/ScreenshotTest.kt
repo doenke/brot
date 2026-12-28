@@ -70,7 +70,10 @@ class ScreenshotTest {
     private val plan = BakePlan(
         steps = listOf(
             PlanStep("Vorteig ansetzen", 10, Wait("Vorteig reift", 720, 900, 960, 30)),
-            PlanStep("Hauptteig kneten", 15, Wait("Stockgare", 120, 180, 240, folds = de.kanonenwiese.brot.plan.Folds(2))),
+            PlanStep(
+                "Hauptteig kneten", 15, Wait("Stockgare", 120, 180, 240, folds = de.kanonenwiese.brot.plan.Folds(2)),
+                ingredients = listOf("200 g Weizenmehl 1050", "12 g Salz"),
+            ),
             PlanStep("Formen", 10, Wait("Stückgare", 60, 60, 60)),
             PlanStep("Backen", 45),
         ),
@@ -206,6 +209,62 @@ class ScreenshotTest {
     fun importShared() = shoot("geteilt") {
         Scaffold(topBar = { BrotTopBar("Geteilter Backvorgang", onBack = {}) }) { p ->
             ImportContent(Modifier.padding(p), BakeShare.decode(BakeShare.link(bake))!!, null) {}
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h860dp-xxhdpi")
+    fun alarmFullScreen() = shoot("wecker") {
+        de.kanonenwiese.brot.alarm.AlarmScreen(
+            de.kanonenwiese.brot.alarm.AlarmContent(
+                "Hauptteig kneten",
+                "Roggenmischbrot · 15 min. Danach Stockgare 40 min.",
+                listOf("200 g Weizenmehl 1050", "12 g Salz"),
+                listOf("Erledigt" to null, "+15 min" to null).map { it.first to android.app.PendingIntent.getBroadcast(
+                    androidx.test.core.app.ApplicationProvider.getApplicationContext(), 0, android.content.Intent("x"),
+                    android.app.PendingIntent.FLAG_IMMUTABLE,
+                ) },
+            ),
+        ) {}
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h900dp-xxhdpi")
+    fun alarmCheck() = shoot("wecker-check") {
+        Column(Modifier.padding(16.dp)) {
+            de.kanonenwiese.brot.ui.AlarmCheckCard(
+                listOf(
+                    de.kanonenwiese.brot.alarm.AlarmCheckItem(true, "Benachrichtigungen", "Erlaubt."),
+                    de.kanonenwiese.brot.alarm.AlarmCheckItem(true, "Vollbild-Wecker", "Auf dem Sperrbildschirm erscheint der Wecker groß."),
+                    de.kanonenwiese.brot.alarm.AlarmCheckItem(
+                        false, "Akku-Optimierung", "Android darf die App schlafen legen – dann können Wecker verspätet kommen.",
+                        "Ausnehmen", android.content.Intent(),
+                    ),
+                    de.kanonenwiese.brot.alarm.AlarmCheckItem(true, "Wecker-Lautstärke", "73 %."),
+                    de.kanonenwiese.brot.alarm.AlarmCheckItem(
+                        false, "Samsung: Nie schlafende Apps", "Unter Akku → Hintergrund-Nutzungslimits → „Nie schlafende Apps“ Brot-Timer hinzufügen.",
+                        "Akku-Einstellungen", android.content.Intent(), hint = true,
+                    ),
+                ),
+                onFix = {}, onTest = {},
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h860dp-xxhdpi")
+    fun review() = shoot("wie-wars") {
+        Column(Modifier.padding(16.dp)) {
+            de.kanonenwiese.brot.ui.ReviewCard(
+                listOf(
+                    de.kanonenwiese.brot.bake.ActualWait(0, "Vorteig reift", 900, 905),
+                    de.kanonenwiese.brot.bake.ActualWait(1, "Stockgare", 180, 225),
+                    de.kanonenwiese.brot.bake.ActualWait(2, "Stückgare", 60, 60),
+                ),
+                take = setOf(1), note = "Kruste schön kräftig, Krume etwas fest", stars = 4,
+                busy = false, error = null, reviewed = false,
+                onTake = { _, _ -> }, onNote = {}, onStars = {}, onSave = {},
+            )
         }
     }
 }

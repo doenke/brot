@@ -1,5 +1,14 @@
 package de.kanonenwiese.brot.ui
 
+import de.kanonenwiese.brot.ui.theme.BrotColors
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import de.kanonenwiese.brot.alarm.AlarmCheck
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.TextButton
@@ -84,6 +93,12 @@ fun RecipeListScreen(
         }
     }
 
+    val context = LocalContext.current
+    var alarmProblem by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        alarmProblem = AlarmCheck.hasProblem(context)
+        onPauseOrDispose { }
+    }
     Scaffold(
         topBar = {
             BrotTopBar("Brot-Timer", actions = {
@@ -104,6 +119,7 @@ fun RecipeListScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(onClick = onSettings) { Text("Mealie verbinden") }
+                if (alarmProblem && starters.isNotEmpty()) AlarmWarning(onSettings)
                 // The starter reminder works without Mealie.
                 Column(Modifier.widthIn(max = 720.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     StarterSection(starters, now, onStarter, { id -> scope.launch { StarterAlarms.fed(app, id) } }) { id ->
@@ -125,6 +141,7 @@ fun RecipeListScreen(
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (alarmProblem) AlarmWarning(onSettings)
                             if (bakes.isNotEmpty()) {
                                 Text("Im Ofen und in der Gare", style = MaterialTheme.typography.headlineSmall)
                                 bakes.sortedBy { it.current?.let(it.starts::get) ?: Long.MAX_VALUE }
@@ -204,5 +221,21 @@ private fun StarterSection(
     }
     starters.sortedBy { it.nextAlarm(0, ZoneId.systemDefault()) }.forEach { s ->
         StarterTile(s, now, onClick = { onStarter(s.id) }, onFed = { onFed(s.id) }, onFridge = { onFridge(s.id) })
+    }
+}
+
+/** Something keeps alarms from ringing reliably: points to the check in the settings. */
+@Composable
+private fun AlarmWarning(onSettings: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFFFBE9DC),
+        border = BorderStroke(1.dp, BrotColors.Crust),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onSettings),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Wecker könnten ausfallen", fontWeight = FontWeight.SemiBold, color = BrotColors.CrustDark)
+            Text("In den Einstellungen unter „Klingelt der Wecker?“ nachsehen und beheben.", fontSize = 13.sp)
+        }
     }
 }

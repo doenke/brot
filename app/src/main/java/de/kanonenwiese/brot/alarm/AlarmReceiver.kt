@@ -12,6 +12,10 @@ import kotlinx.coroutines.launch
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as BrotApp
+        if (intent.action == AlarmCheck.ACTION_TEST) {
+            AlarmCheck.ringTest(app)
+            return
+        }
         val id = intent.getStringExtra(Alarms.EXTRA_BAKE) ?: return
         val step = intent.getIntExtra(Alarms.EXTRA_STEP, -1).takeIf { it >= 0 } ?: return
         val pending = goAsync()

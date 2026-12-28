@@ -36,7 +36,7 @@ class ClaudePlannerTest {
 
     private val answer = """{"steps":[
         {"name":"Teig kneten","active":10,"waitName":"Stockgare","waitMin":90,"waitIdeal":120,"waitMax":150,"waitStep":15,
-         "foldCount":2,"foldName":"Dehnen und Falten","foldEvery":0,"foldActive":2},
+         "foldCount":2,"foldName":"Dehnen und Falten","foldEvery":0,"foldActive":2,"ingredients":["500 g  weizenmehl 1050"]},
         {"name":"Formen","active":10,"waitName":"Stückgare","waitMin":60,"waitIdeal":60,"waitMax":60,"waitStep":15,
          "foldCount":0,"foldName":"","foldEvery":0,"foldActive":0},
         {"name":"Backen","active":45,"waitName":"","waitMin":0,"waitIdeal":0,"waitMax":0,"waitStep":0,
@@ -47,6 +47,9 @@ class ClaudePlannerTest {
         assertEquals(listOf("Teig kneten", "Formen", "Backen"), plan.steps.map { it.name })
         assertEquals(Folds(2, "Dehnen und Falten", 0, 2), plan.steps[0].wait?.folds)
         assertNull(plan.steps[2].wait)
+        // Matched to the recipe's own wording when a line differs only in case and spaces.
+        assertEquals(listOf("500 g Weizenmehl 1050"), PlanPrompt.parse(answer, listOf("500 g Weizenmehl 1050"))!!.steps[0].ingredients)
+        assertEquals(listOf("500 g  weizenmehl 1050"), plan.steps[0].ingredients)
         assertTrue(plan.problems().isEmpty())
         assertNull(PlanPrompt.parse("kein json"))
         assertNull(PlanPrompt.parse("""{"steps":[]}"""))
@@ -70,7 +73,7 @@ class ClaudePlannerTest {
         assertEquals("json_schema", format["type"]!!.jsonPrimitive.content)
         assertEquals("medium", body["output_config"]!!.jsonObject["effort"]!!.jsonPrimitive.content)
         val schemaSteps = format["schema"]!!.jsonObject["properties"]!!.jsonObject["steps"]!!.jsonObject
-        assertEquals(11, schemaSteps["items"]!!.jsonObject["required"]!!.jsonArray.size)
+        assertEquals(12, schemaSteps["items"]!!.jsonObject["required"]!!.jsonArray.size)
         assertTrue("Landbrot" in body["messages"].toString())
     }
 

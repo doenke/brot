@@ -57,7 +57,7 @@ object ClaudePlanner {
             }
             val text = response.content().mapNotNull { it.text().orElse(null)?.text() }.lastOrNull()
                 ?: throw ClaudeException("Claude hat keinen Plan geliefert. Bitte noch einmal versuchen.")
-            PlanPrompt.parse(text) ?: throw ClaudeException("Claudes Plan konnte ich nicht lesen. Bitte noch einmal versuchen.")
+            PlanPrompt.parse(text, recipe.ingredientLines) ?: throw ClaudeException("Claudes Plan konnte ich nicht lesen. Bitte noch einmal versuchen.")
         } catch (e: UnauthorizedException) {
             throw ClaudeException("Der Anthropic-Schlüssel stimmt nicht. Bitte in den Einstellungen prüfen.")
         } catch (e: PermissionDeniedException) {

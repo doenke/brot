@@ -32,6 +32,9 @@ class MealieRepository(private val settings: SettingsRepository) {
 
     suspend fun savePlan(slug: String, plan: BakePlan?): Recipe = client().first.savePlan(slug, plan).also { recipes[slug] = it }
 
+    suspend fun markMade(recipe: Recipe, subject: String, message: String, at: String) =
+        client().first.markMade(recipe, subject, message, at)
+
     suspend fun image(recipeId: String): ByteArray? {
         images[recipeId]?.let { return it }
         return client().first.image(recipeId)?.also { images[recipeId] = it }

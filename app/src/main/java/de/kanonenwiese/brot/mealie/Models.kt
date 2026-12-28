@@ -48,12 +48,17 @@ data class Instruction(
     val text: String = "",
     /** Time Mealie has for this step (newer Mealie versions). */
     val durationSeconds: Int? = null,
+    /** Ingredients linked to this step in Mealie. */
+    val ingredientReferences: List<IngredientReference> = emptyList(),
 ) {
     val minutes: Int? get() = durationSeconds?.takeIf { it > 0 }?.let { (it + 59) / 60 }
 }
 
 @Serializable
-data class Ingredient(val display: String? = null, val note: String? = null) {
+data class IngredientReference(val referenceId: String? = null)
+
+@Serializable
+data class Ingredient(val display: String? = null, val note: String? = null, val referenceId: String? = null) {
     val line get() = (display ?: note ?: "").trim()
 }
 
@@ -82,7 +87,15 @@ data class Recipe(
     /** Plan derived from the step times in Mealie (null if the steps have none). */
     val mealiePlan: BakePlan? get() = planFromMealie(sourceSteps)
 
-    val sourceSteps: List<SourceStep> get() = recipeInstructions.map { SourceStep(it.title, it.text, it.minutes) }
+    val sourceSteps: List<SourceStep> get() {
+        val byRef = recipeIngredient.filter { it.referenceId != null && it.line.isNotEmpty() }.associateBy { it.referenceId }
+        return recipeInstructions.map { ins ->
+            SourceStep(ins.title, ins.text, ins.minutes, ins.ingredientReferences.mapNotNull { byRef[it.referenceId]?.line }.distinct())
+        }
+    }
+
+    /** All ingredient lines, for picking the ones of a step. */
+    val ingredientLines: List<String> get() = recipeIngredient.map { it.line }.filter { it.isNotEmpty() }.distinct()
 
     /** The saved plan, else the one from Mealie's step times. */
     val usablePlan: BakePlan? get() = plan ?: mealiePlan?.takeIf { it.problems().isEmpty() }

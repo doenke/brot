@@ -1,6 +1,15 @@
 package de.kanonenwiese.brot.ui
 
 import android.Manifest
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import de.kanonenwiese.brot.alarm.AlarmCheck
+import de.kanonenwiese.brot.alarm.AlarmCheckItem
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
@@ -112,6 +121,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         Alarms.rescheduleAll(app)
                     }
                 }
+                AlarmCheckSection()
                 CalendarCard(s.calendars) { scope.launch { repo.setCalendars(it) } }
                 ClaudeCard(hasKey = s.anthropicKey.isNotEmpty()) { scope.launch { repo.setAnthropicKey(it) } }
                 Text(
@@ -269,6 +279,60 @@ private fun AlarmCard(preAlarm: Int, onChange: (Int) -> Unit) {
             }
         }
         OutlinedButton(onClick = { context.startActivity(Alarms.channelSettings(context)) }) { Text("Ton und Vibration") }
+    }
+}
+
+/** The alarm check, refreshed whenever the user comes back from a system setting. */
+@Composable
+private fun AlarmCheckSection() {
+    val context = LocalContext.current
+    var items by remember { mutableStateOf(AlarmCheck.items(context)) }
+    LifecycleResumeEffect(Unit) {
+        items = AlarmCheck.items(context)
+        onPauseOrDispose { }
+    }
+    AlarmCheckCard(
+        items,
+        onFix = { intent ->
+            runCatching { context.startActivity(intent) }.onFailure {
+                Toast.makeText(context, "Diese Einstellung lässt sich hier nicht öffnen.", Toast.LENGTH_LONG).show()
+            }
+        },
+        onTest = {
+            AlarmCheck.scheduleTest(context)
+            Toast.makeText(context, "Probealarm in 10 Sekunden", Toast.LENGTH_SHORT).show()
+        },
+    )
+}
+
+/** "Klingelt der Wecker?": what could keep alarms from ringing, with a fix for each, and a test alarm. */
+@Composable
+internal fun AlarmCheckCard(items: List<AlarmCheckItem>, onFix: (Intent) -> Unit, onTest: () -> Unit) {
+    SettingsCard("Klingelt der Wecker?") {
+        items.forEach { item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                Text(
+                    when { item.ok -> "✓"; item.hint -> "i"; else -> "!" },
+                    color = if (item.ok) Color(0xFF3F7D3A) else BrotColors.Crust,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    modifier = Modifier.width(18.dp),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(item.title, fontWeight = FontWeight.SemiBold)
+                    Text(item.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!item.ok && item.fix != null && item.fixLabel != null) {
+                        TextButton(onClick = { onFix(item.fix) }, contentPadding = PaddingValues(0.dp)) { Text(item.fixLabel) }
+                    }
+                }
+            }
+        }
+        Button(onClick = onTest) { Text("Probealarm in 10 Sekunden") }
+        Text(
+            "Danach den Bildschirm sperren: dann erscheint der Wecker groß, so wie beim Backen.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -136,9 +136,11 @@ object Alarms {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
             }
         }
+        LiveNotification.update(app, bake, now)
     }
 
     fun cancel(context: Context, bake: Bake) {
+        LiveNotification.cancel(context, bake.id)
         val am = context.getSystemService(AlarmManager::class.java)
         for (step in 0..bake.size) {
             am.cancel(alarmIntent(context, bake.id, step))
@@ -192,18 +194,32 @@ object Alarms {
             val next = s.wait?.let { " Danach ${it.name} ${formatDuration(bake.waitAfter(step))}." }.orEmpty()
             b.setContentTitle(s.name)
                 .setContentText("${bake.recipeName} · jetzt, ${formatDuration(s.active)}.$next")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("${bake.recipeName} · jetzt, ${formatDuration(s.active)}.$next"))
+                .setStyle(
+                    NotificationCompat.BigTextStyle().bigText(
+                        "${bake.recipeName} · jetzt, ${formatDuration(s.active)}.$next" +
+                            if (s.ingredients.isEmpty()) "" else "\n" + s.ingredients.joinToString("\n") { "· $it" },
+                    ),
+                )
                 .addAction(0, "Erledigt", broadcast(context, ACTION_DONE, bake.id, step))
                 .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
         }
-        // Rings through RingService (alarm volume, loops until a button is pressed); if the system does not
-        // allow that, a normal notification that repeats the channel's sound.
-        val loud = b.build().apply { flags = flags or android.app.Notification.FLAG_INSISTENT }
-        b.setDeleteIntent(RingService.stopIntent(context))
-        if (!RingService.start(context, notificationId(bake.id), b.setSilent(true).build())) {
-            @Suppress("MissingPermission")
-            NotificationManagerCompat.from(context).notify(notificationId(bake.id), loud)
+        val content = if (step >= bake.size) {
+            AlarmContent("${bake.recipeName} ist fertig", "Raus aus dem Ofen und gut auskühlen lassen.")
+        } else {
+            val s = bake.plan.steps[step]
+            val next = s.wait?.let { "Danach ${it.name} ${formatDuration(bake.waitAfter(step))}." }.orEmpty()
+            AlarmContent(
+                s.name,
+                "${bake.recipeName} · ${formatDuration(s.active)}. $next".trim(),
+                s.ingredients,
+                listOf(
+                    "Erledigt" to broadcast(context, ACTION_DONE, bake.id, step),
+                    "+$SNOOZE_MINUTES min" to broadcast(context, ACTION_SNOOZE, bake.id, step),
+                ),
+            )
         }
+        RingService.alarm(context, notificationId(bake.id), b, content)
+        LiveNotification.update(context, bake)
     }
 
     /** "In 10 min: Dehnen und Falten" – shortly before a hands-on step; the alarm replaces it. */

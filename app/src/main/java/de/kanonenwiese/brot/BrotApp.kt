@@ -19,5 +19,6 @@ class BrotApp : Application() {
         super.onCreate()
         Alarms.createChannels(this)
         de.kanonenwiese.brot.alarm.StarterAlarms.createChannel(this)
+        de.kanonenwiese.brot.alarm.LiveNotification.createChannel(this)
     }
 }

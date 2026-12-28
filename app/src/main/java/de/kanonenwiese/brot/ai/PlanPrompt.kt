@@ -26,6 +26,8 @@ object PlanPrompt {
           the dough rests: foldCount (how often), foldName (German, e.g. "Dehnen und Falten"), foldEvery (minutes
           between folds, 0 to spread them evenly), foldActive (minutes each, usually 2). Otherwise foldCount 0,
           foldName "", foldEvery 0, foldActive 0. Do not write such folds as separate steps.
+        - ingredients: the ingredient lines from the recipe's list that go into the dough in this step, copied
+          exactly as written there (so the app can match them); empty when the step adds none.
 
         Merge recipe instructions that the baker does in one go into one step, and split an instruction that contains
         a long wait. The last step has no wait. Only describe what the recipe says; do not invent extra steps such as
@@ -38,6 +40,7 @@ object PlanPrompt {
         "name" to str, "active" to int,
         "waitName" to str, "waitMin" to int, "waitIdeal" to int, "waitMax" to int, "waitStep" to int,
         "foldCount" to int, "foldName" to str, "foldEvery" to int, "foldActive" to int,
+        "ingredients" to mapOf("type" to "array", "items" to str),
     )
 
     /** JSON schema of the answer (flat fields keep it simple for structured outputs). */
@@ -92,12 +95,13 @@ object PlanPrompt {
         val foldName: String = "",
         val foldEvery: Int = 0,
         val foldActive: Int = 2,
+        val ingredients: List<String> = emptyList(),
     )
 
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The plan from Claude's JSON answer, null if it cannot be read or has no steps. */
-    fun parse(text: String): BakePlan? {
+    fun parse(text: String, recipeIngredients: List<String> = emptyList()): BakePlan? {
         val answer = runCatching { json.decodeFromString(Answer.serializer(), text) }.getOrNull() ?: return null
         if (answer.steps.isEmpty()) return null
         val steps = answer.steps.mapIndexed { i, s ->
@@ -113,7 +117,11 @@ object PlanPrompt {
                     // Folds Claude placed too tightly are dropped rather than making the plan invalid.
                     .let { w -> if (w.folds != null && w.foldOffsets(w.min).size < w.folds.count) w.copy(folds = null) else w }
             }
-            PlanStep(s.name.trim().ifEmpty { "Schritt ${i + 1}" }, s.active.coerceAtLeast(0), wait)
+            // Keep the recipe's own wording where Claude's line matches one (ignoring case and spaces).
+            fun norm(x: String) = x.lowercase().replace(Regex("\\s+"), " ").trim()
+            val ingredients = s.ingredients.map { it.trim() }.filter { it.isNotEmpty() }
+                .map { line -> recipeIngredients.firstOrNull { norm(it) == norm(line) } ?: line }.distinct()
+            PlanStep(s.name.trim().ifEmpty { "Schritt ${i + 1}" }, s.active.coerceAtLeast(0), wait, ingredients)
         }
         return BakePlan(steps = steps)
     }

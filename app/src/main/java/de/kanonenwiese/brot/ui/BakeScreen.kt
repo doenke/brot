@@ -1,5 +1,9 @@
 package de.kanonenwiese.brot.ui
 
+import de.kanonenwiese.brot.bake.learnFrom
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Checkbox
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.Share
@@ -157,6 +161,7 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
             },
             onNow = { i -> act({ b -> "${b.plan.steps[i].name} jetzt – der Rest rückt nach" }) { Alarms.bringForward(a, id, i) } },
             onRemove = { if (bake.finished) scope.launch { Alarms.remove(a, id); onBack() } else confirmCancel = true },
+            review = { ReviewSection(bake) },
         )
     }
     if (confirmCancel) {
@@ -198,6 +203,7 @@ internal fun BakeContent(
     onRemove: () -> Unit,
     onWait: (step: Int, minutes: Int) -> Unit = { _, _ -> },
     onNow: (Int) -> Unit = {},
+    review: @Composable () -> Unit = {},
 ) {
     ContentColumn(modifier) {
         Column(
@@ -222,6 +228,7 @@ internal fun BakeContent(
                 OverviewBar(bake.toSchedule(ZoneId.systemDefault(), quiet), quiet, emptyList())
             }
             CurrentStep(bake, now, onDone, onSnooze, onRemove, onWait, onNow)
+            if (bake.current == null) review()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Alle Schritte", style = MaterialTheme.typography.titleMedium)
                 bake.plan.steps.forEachIndexed { i, s ->
@@ -325,6 +332,19 @@ private fun StepTitle(bake: Bake, i: Int) {
         },
         color = BrotColors.Muted,
     )
+    Ingredients(s.ingredients)
+}
+
+/** The ingredients of a step as a short list ("Was hinein kommt"). */
+@Composable
+internal fun Ingredients(lines: List<String>, label: String = "Zutaten") {
+    if (lines.isEmpty()) return
+    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF6EFE6)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, fontSize = 12.sp, color = BrotColors.Muted, fontWeight = FontWeight.SemiBold)
+            lines.forEach { Text("· $it", fontSize = 15.sp) }
+        }
+    }
 }
 
 @Composable
@@ -395,6 +415,7 @@ private fun RunningWait(
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
     )
+    Ingredients(bake.plan.steps[next].ingredients, "Schon bereitlegen")
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(onClick = { onNow(next) }, modifier = Modifier.height(48.dp)) { Text("Schon so weit") }
         OutlinedButton(onClick = { onSnooze(next) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
@@ -418,6 +439,135 @@ internal fun BakeTile(bake: Bake, now: Long, onClick: () -> Unit) {
                 else "${bake.plan.steps[i].name} · ${Alarms.clock(bake.starts[i])} (${untilText(bake.starts[i], now)})",
                 color = Color(0xFFF2B583),
                 fontSize = 14.sp,
+            )
+        }
+    }
+}
+
+/** "Wie war's?" after baking: real wait times into the plan, and an entry with a note in Mealie. */
+@Composable
+private fun ReviewSection(bake: Bake) {
+    val a = app()
+    val scope = rememberCoroutineScope()
+    val learned = remember(bake.id) { bake.actualWaits() }
+    var take by remember(bake.id) { mutableStateOf(learned.filter { it.differs }.map { it.step }.toSet()) }
+    var note by remember(bake.id) { mutableStateOf("") }
+    var stars by remember(bake.id) { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    ReviewCard(
+        learned, take, note, stars, busy, error, bake.reviewed,
+        onTake = { step, on -> take = if (on) take + step else take - step },
+        onNote = { note = it },
+        onStars = { stars = it },
+        onSave = {
+            scope.launch {
+                busy = true
+                error = null
+                try {
+                    val recipe = a.mealie.recipe(bake.recipeSlug)
+                    val chosen = learned.filter { it.step in take }
+                    if (chosen.isNotEmpty()) {
+                        val plan = recipe.usablePlan ?: bake.sourcePlan
+                        if (plan != null) a.mealie.savePlan(recipe.slug, plan.learnFrom(chosen))
+                    }
+                    val at = java.time.Instant.ofEpochMilli(bake.end).toString()
+                    a.mealie.markMade(recipe, "Gebacken mit Brot-Timer", reviewMessage(learned, note, stars), at)
+                    a.bakes.update(bake.id) { it.copy(reviewed = true) }
+                } catch (e: Exception) {
+                    error = e.message ?: "Mealie hat nicht geantwortet."
+                } finally {
+                    busy = false
+                }
+            }
+        },
+    )
+}
+
+/** Text of the timeline entry: rating, note and how long the waits really took. */
+internal fun reviewMessage(learned: List<de.kanonenwiese.brot.bake.ActualWait>, note: String, stars: Int): String = buildString {
+    if (stars > 0) appendLine("★".repeat(stars) + "☆".repeat(5 - stars))
+    note.trim().takeIf { it.isNotEmpty() }?.let { appendLine(it) }
+    if (learned.isNotEmpty()) {
+        if (isNotEmpty()) appendLine()
+        append("Zeiten: ")
+        append(
+            learned.joinToString(", ") {
+                if (it.actual == it.planned) "${it.name} ${formatDuration(it.actual)} (wie geplant)"
+                else "${it.name} ${formatDuration(it.actual)} (geplant ${formatDuration(it.planned)})"
+            },
+        )
+    }
+}.trim()
+
+@Composable
+internal fun ReviewCard(
+    learned: List<de.kanonenwiese.brot.bake.ActualWait>,
+    take: Set<Int>,
+    note: String,
+    stars: Int,
+    busy: Boolean,
+    error: String?,
+    reviewed: Boolean,
+    onTake: (Int, Boolean) -> Unit,
+    onNote: (String) -> Unit,
+    onStars: (Int) -> Unit,
+    onSave: () -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(20.dp), color = Color.White, border = BorderStroke(1.dp, Color(0xFFEDE3D5))) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Wie war’s?", fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+            if (reviewed) {
+                Text("In Mealie eingetragen. Danke!", color = BrotColors.Muted)
+                return@Column
+            }
+            if (learned.isNotEmpty()) {
+                Text("So lange hat es wirklich gedauert:", color = BrotColors.Muted, fontSize = 14.sp)
+                learned.forEach { l ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(l.name, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (l.actual == l.planned) "${formatDuration(l.actual)}, wie geplant"
+                                else "${formatDuration(l.actual)} statt ${formatDuration(l.planned)}",
+                                fontSize = 13.sp,
+                                color = if (l.differs) BrotColors.Crust else BrotColors.Muted,
+                            )
+                        }
+                        if (l.actual != l.planned) {
+                            Text("In den Plan", fontSize = 13.sp, color = BrotColors.Muted)
+                            Checkbox(checked = l.step in take, onCheckedChange = { onTake(l.step, it) })
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                (1..5).forEach { n ->
+                    Text(
+                        if (n <= stars) "★" else "☆",
+                        fontSize = 30.sp,
+                        color = BrotColors.Crust,
+                        modifier = Modifier.clickable { onStars(if (stars == n) 0 else n) }.padding(2.dp),
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = onNote,
+                label = { Text("Notiz") },
+                placeholder = { Text("z. B. Kruste zu dunkel, nächstes Mal 10 min kürzer") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+            Button(onClick = onSave, enabled = !busy) {
+                Text(if (busy) "Wird eingetragen …" else if (take.isEmpty()) "In Mealie eintragen" else "Plan anpassen und eintragen")
+            }
+            Text(
+                "Trägt den Backvorgang mit Notiz in Mealies Verlauf des Rezepts ein (wie „Gemacht“ in Mealie)" +
+                    if (take.isEmpty()) "." else " und übernimmt die angehakten Zeiten als neue Idealzeit in den Backplan.",
+                style = MaterialTheme.typography.bodySmall,
+                color = BrotColors.Muted,
             )
         }
     }

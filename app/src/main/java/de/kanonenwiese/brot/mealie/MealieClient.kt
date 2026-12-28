@@ -83,6 +83,25 @@ class MealieClient(baseUrl: String, private val token: String) {
         return recipe(slug)
     }
 
+    /**
+     * "Gemacht" in Mealie: an entry in the recipe's timeline (like Mealie's own "I made this") with [message],
+     * and the recipe's "last made" date. [at] is an ISO-8601 time.
+     */
+    suspend fun markMade(recipe: Recipe, subject: String, message: String, at: String) {
+        val event = buildJsonObject {
+            put("recipeId", JsonPrimitive(recipe.id))
+            put("subject", JsonPrimitive(subject))
+            put("eventType", JsonPrimitive("comment"))
+            put("eventMessage", JsonPrimitive(message))
+            put("timestamp", JsonPrimitive(at))
+        }
+        request("POST", "/api/recipes/timeline/events", event.toString())
+        // Older Mealie versions may lack this; the timeline entry is what counts.
+        runCatching {
+            request("PATCH", "/api/recipes/${enc(recipe.slug)}/last-made", buildJsonObject { put("timestamp", JsonPrimitive(at)) }.toString())
+        }
+    }
+
     /** Small picture of a recipe (JPEG/WebP bytes), null if there is none. */
     suspend fun image(recipeId: String): ByteArray? = runCatching {
         requestBytes("/api/media/recipes/${enc(recipeId)}/images/min-original.webp")

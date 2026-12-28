@@ -1,5 +1,8 @@
 package de.kanonenwiese.brot.ui
 
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -291,6 +294,7 @@ internal fun StepList(
                 index = i,
                 draft = d,
                 isLast = i == drafts.lastIndex,
+                recipeIngredients = recipe.ingredientLines,
                 onChange = { drafts[i] = it },
                 onUp = { if (i > 0) drafts.add(i - 1, drafts.removeAt(i)) },
                 onDown = { if (i < drafts.lastIndex) drafts.add(i + 1, drafts.removeAt(i)) },
@@ -316,6 +320,7 @@ private fun StepEditor(
     index: Int,
     draft: StepDraft,
     isLast: Boolean,
+    recipeIngredients: List<String>,
     onChange: (StepDraft) -> Unit,
     onUp: () -> Unit,
     onDown: () -> Unit,
@@ -341,6 +346,7 @@ private fun StepEditor(
             )
             DurationField("Dauer", draft.active, Modifier.weight(1f)) { onChange(draft.copy(active = it)) }
         }
+        IngredientPicker(recipeIngredients, draft.ingredients) { onChange(draft.copy(ingredients = it)) }
         if (!isLast) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Danach warten", Modifier.weight(1f))
@@ -451,6 +457,41 @@ internal fun InstructionsCard(recipe: Recipe, collapsible: Boolean = false) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** "Zutaten in diesem Schritt": chips of the recipe's ingredients, the chosen ones in recipe order. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IngredientPicker(all: List<String>, chosen: List<String>, onChange: (List<String>) -> Unit) {
+    // Lines from an older recipe version (or from Claude) stay pickable until they are removed.
+    val options = all + chosen.filter { it !in all }
+    if (options.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) {
+            Text(
+                when {
+                    chosen.isEmpty() -> "Zutaten zuordnen"
+                    chosen.size == 1 -> "Zutat: ${chosen[0]}"
+                    else -> "${chosen.size} Zutaten"
+                } + if (open) "  ▴" else "  ▾",
+            )
+        }
+        if (open) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { line ->
+                    val on = line in chosen
+                    FilterChip(
+                        selected = on,
+                        onClick = { onChange(if (on) chosen - line else options.filter { it in chosen || it == line }) },
+                        label = { Text(line) },
+                    )
+                }
+            }
+        } else if (chosen.size > 1) {
+            Text(chosen.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

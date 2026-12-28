@@ -1,7 +1,7 @@
 package de.kanonenwiese.brot.plan
 
 /** A Mealie instruction as the plan needs it: title, text and the step's time from Mealie (minutes, if set). */
-data class SourceStep(val title: String?, val text: String, val minutes: Int?)
+data class SourceStep(val title: String?, val text: String, val minutes: Int?, val ingredients: List<String> = emptyList())
 
 /** Short steps up to this length count as hands-on time; longer ones mostly as waiting. */
 private const val HANDS_ON_MAX = 20
@@ -20,7 +20,9 @@ fun planFromMealie(steps: List<SourceStep>): BakePlan? {
     return BakePlan(steps = steps.mapIndexed { i, s -> stepFromMealie(s, last = i == steps.lastIndex) })
 }
 
-internal fun stepFromMealie(s: SourceStep, last: Boolean): PlanStep {
+internal fun stepFromMealie(s: SourceStep, last: Boolean): PlanStep = stepTimesFromMealie(s, last).copy(ingredients = s.ingredients)
+
+private fun stepTimesFromMealie(s: SourceStep, last: Boolean): PlanStep {
     val name = s.title?.takeIf { it.isNotBlank() } ?: PlanDraft.shortName(s.text)
     val m = s.minutes
     if (m == null) return PlanStep(name, HANDS_ON_DEFAULT)

@@ -133,15 +133,9 @@ object StarterAlarms {
     private fun allowed(context: Context) = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    /** Rings like the bake alarms; plain notification with the channel's sound if ringing is not possible. */
-    private fun show(context: Context, id: Int, b: NotificationCompat.Builder) {
-        val loud = b.build()
-        b.setDeleteIntent(RingService.stopIntent(context))
-        if (!RingService.start(context, id, b.setSilent(true).build(), RingService.SHORT_MS)) {
-            @Suppress("MissingPermission")
-            NotificationManagerCompat.from(context).notify(id, loud)
-        }
-    }
+    /** Rings like the bake alarms (2 minutes), with the full-screen alarm when the phone is locked. */
+    private fun show(context: Context, id: Int, b: NotificationCompat.Builder, content: AlarmContent) =
+        RingService.alarm(context, id, b, content, RingService.SHORT_MS)
 
     /** "Roggensauer in den Kühlschrank" – after the time in the proofing box. */
     fun remindFridge(context: Context, starter: Starter, now: Long = System.currentTimeMillis()) {
@@ -164,7 +158,16 @@ object StarterAlarms {
             .addAction(0, "Im Kühlschrank", broadcast(context, ACTION_FRIDGE_DONE, starter.id))
             .addAction(0, "In 1 h", broadcast(context, ACTION_FRIDGE_LATER, starter.id))
             .setAutoCancel(true)
-        show(context, fridgeNotificationId(starter.id), b)
+        show(
+            context, fridgeNotificationId(starter.id), b,
+            AlarmContent(
+                "${starter.name} in den Kühlschrank", text,
+                actions = listOf(
+                    "Im Kühlschrank" to broadcast(context, ACTION_FRIDGE_DONE, starter.id),
+                    "In 1 h" to broadcast(context, ACTION_FRIDGE_LATER, starter.id),
+                ),
+            ),
+        )
     }
 
     fun remind(context: Context, starter: Starter) {
@@ -179,7 +182,16 @@ object StarterAlarms {
             .addAction(0, "Aufgefrischt", broadcast(context, ACTION_FED, starter.id))
             .addAction(0, "In 1 h", broadcast(context, ACTION_LATER, starter.id))
             .setAutoCancel(true)
-        show(context, notificationId(starter.id), b)
+        show(
+            context, notificationId(starter.id), b,
+            AlarmContent(
+                "${starter.name} auffrischen", "Alle ${starter.every} Tage – heute ist es wieder so weit.",
+                actions = listOf(
+                    "Aufgefrischt" to broadcast(context, ACTION_FED, starter.id),
+                    "In 1 h" to broadcast(context, ACTION_LATER, starter.id),
+                ),
+            ),
+        )
     }
 }
 

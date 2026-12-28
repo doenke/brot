@@ -44,6 +44,7 @@ class RingService : Service() {
         }
         ServiceCompat.startForeground(this, id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         running = this
+        ringingState.value = true
         startSound()
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ halt() }, intent.getLongExtra(EXTRA_FOR, LONG_MS))
@@ -86,6 +87,7 @@ class RingService : Service() {
         player = null
         vibrator()?.cancel()
         if (running === this) running = null
+        ringingState.value = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
         stopSelf()
     }
@@ -106,6 +108,26 @@ class RingService : Service() {
         const val SHORT_MS = 2 * 60_000L
 
         @Volatile private var running: RingService? = null
+
+        private val ringingState = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        /** True while an alarm rings (the full-screen alarm closes when it turns false). */
+        val ringing: kotlinx.coroutines.flow.StateFlow<Boolean> get() = ringingState
+
+        /**
+         * Rings for [b] (built with its actions): full-screen alarm with [content] when the phone is locked,
+         * a silent notification and the sound from this service. If the service may not start, [b] is posted
+         * as a normal notification that repeats the channel's sound.
+         */
+        fun alarm(context: Context, id: Int, b: androidx.core.app.NotificationCompat.Builder, content: AlarmContent, forMs: Long = LONG_MS) {
+            AlarmActivity.attach(context, b, id, content)
+            val loud = b.build().apply { flags = flags or Notification.FLAG_INSISTENT }
+            b.setDeleteIntent(stopIntent(context))
+            if (!start(context, id, b.setSilent(true).build(), forMs)) {
+                @Suppress("MissingPermission")
+                androidx.core.app.NotificationManagerCompat.from(context).notify(id, loud)
+            }
+        }
 
         /**
          * Shows [notification] (built silent) under [id] and rings for at most [forMs].

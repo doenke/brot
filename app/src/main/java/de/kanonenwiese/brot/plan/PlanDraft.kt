@@ -17,6 +17,7 @@ data class StepDraft(
     /** Empty = spread evenly. */
     val foldEvery: String = "",
     val foldActive: String = "2",
+    val ingredients: List<String> = emptyList(),
 )
 
 object PlanDraft {
@@ -39,6 +40,7 @@ object PlanDraft {
             foldName = s.wait?.folds?.name ?: "Dehnen und Falten",
             foldEvery = s.wait?.folds?.every?.takeIf { it > 0 }?.let(::editDuration).orEmpty(),
             foldActive = s.wait?.folds?.active?.let(::editDuration) ?: "2",
+            ingredients = s.ingredients,
         )
     }
 
@@ -86,7 +88,7 @@ object PlanDraft {
                 }
                 Wait(d.waitName.trim(), min ?: 0, ideal ?: 0, max ?: 0, step ?: 15, folds)
             }
-            PlanStep(d.name.trim(), active ?: 0, wait)
+            PlanStep(d.name.trim(), active ?: 0, wait, d.ingredients)
         }
         // The last step has nothing to wait for.
         val plan = BakePlan(steps = steps.mapIndexed { i, s -> if (i == steps.lastIndex) s.copy(wait = null) else s })

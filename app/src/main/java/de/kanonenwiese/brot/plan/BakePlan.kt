@@ -55,6 +55,8 @@ data class PlanStep(
     /** Hands-on time in minutes. */
     val active: Int,
     val wait: Wait? = null,
+    /** Ingredients for this step, as Mealie shows them ("500 g Roggenmehl 1150"). */
+    val ingredients: List<String> = emptyList(),
 )
 
 /** The bake plan of a recipe, stored in Mealie so it is the same for everyone. */

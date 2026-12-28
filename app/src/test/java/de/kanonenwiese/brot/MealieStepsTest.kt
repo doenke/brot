@@ -62,4 +62,26 @@ class MealieStepsTest {
         assertEquals(2, PlanDraft.fromInstructions(r.sourceSteps).size)
         assertEquals(PlanStep("a", 10, Wait("Wartezeit", 80, 80, 80)), r.mealiePlan!!.steps[0])
     }
+
+    @Test fun ingredientsFollowMealieReferences() {
+        val r = de.kanonenwiese.brot.mealie.Recipe(
+            id = "1", slug = "x", name = "X",
+            recipeIngredient = listOf(
+                de.kanonenwiese.brot.mealie.Ingredient(display = "300 g Roggenmehl", referenceId = "a"),
+                de.kanonenwiese.brot.mealie.Ingredient(display = "10 g Salz", referenceId = "b"),
+            ),
+            recipeInstructions = listOf(
+                de.kanonenwiese.brot.mealie.Instruction(
+                    text = "Alles kneten.", durationSeconds = 600,
+                    ingredientReferences = listOf(de.kanonenwiese.brot.mealie.IngredientReference("b"), de.kanonenwiese.brot.mealie.IngredientReference("a")),
+                ),
+                de.kanonenwiese.brot.mealie.Instruction(text = "Backen.", durationSeconds = 2700),
+            ),
+        )
+        assertEquals(listOf("10 g Salz", "300 g Roggenmehl"), r.mealiePlan!!.steps[0].ingredients)
+        assertEquals(emptyList<String>(), r.mealiePlan!!.steps[1].ingredients)
+        // Survives the editor round trip.
+        val drafts = de.kanonenwiese.brot.plan.PlanDraft.from(r.mealiePlan)
+        assertEquals(listOf("10 g Salz", "300 g Roggenmehl"), de.kanonenwiese.brot.plan.PlanDraft.toPlan(drafts).first!!.steps[0].ingredients)
+    }
 }
