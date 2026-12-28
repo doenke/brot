@@ -67,12 +67,16 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   aktualisiert). Seite für den Browser: `web/teilen/index.html` (ohne Nachladen).
 - `alarm/Alarms.kt` – `setAlarmClock` (USE_EXACT_ALARM ab 33, SCHEDULE_EXACT_ALARM bis 32), Kanäle
   „Handgriffe“ (Weckton, `FLAG_INSISTENT`), „Vorwarnung“ (`ACTION_PRE`, Einstellung `preAlarm`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
-  für App und Benachrichtigung. `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
+  für App und Benachrichtigung. `alarm/RingService.kt` – Weckton wie eine Wecker-App
+  (Vordergrunddienst `mediaPlayback`, MediaPlayer auf `USAGE_ALARM` in Schleife + Vibration, Benachrichtigung
+  stumm; `stop` sofort, auch bei App öffnen/Knopf/Wegwischen; geht der Start nicht, normale laute Benachrichtigung).
+  `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
   Zeit-/Zonenwechsel, Update.
 - `starter/Starter.kt` – Sauerteig-Erinnerung (Rhythmus `startDay` + `every` Tage um `time`, `due`, `nextAlarm`
-  = einmal am Tag wieder, solange fällig, `fed` startet den Rhythmus ab heute neu, `snooze`), `StarterStore`
+  = einmal am Tag wieder, solange fällig, `fed` startet den Rhythmus ab heute neu, `snooze`; Gärbox-Phase
+  `ripeningSince`, `fridgeMin/Max`, `nextFridgeAlarm`, `inFridge`), `StarterStore`
   (`files/starters.json`). `alarm/StarterAlarms.kt` – Kanal „Sauerteig“, `StarterReceiver`
-  (Aufgefrischt/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile`, `StarterSection` auf der Startseite, auch ohne Mealie).
+  (Aufgefrischt/In 1 h, Im Kühlschrank/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile`, `StarterSection` auf der Startseite, auch ohne Mealie).
 - `ai/ClaudePlanner.kt` – Planvorschlag per offiziellem Java-SDK (`com.anthropic:anthropic-java`, OkHttp),
   Modell `claude-opus-5-6`, Effort `medium`, Structured Outputs (flaches Schema in `ai/PlanPrompt.kt`, dort auch
   Prompt, Rezepttext und `parse`), Server-Fallbacks (`fallbacks: "default"`, Beta-Header), deutsche Fehler

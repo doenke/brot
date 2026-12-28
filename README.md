@@ -136,8 +136,9 @@ Termine, die mit einem Handgriff zusammenfallen, stehen direkt beim Schritt.
 
 In der Planung *Backen starten und Wecker stellen*. Beim ersten Mal fragt Android, ob Brot-Timer
 Benachrichtigungen schicken darf – bitte erlauben. Für jeden Handgriff klingelt dann ein Wecker
-(mit dem Weckton, auch wenn das Handy leise ist; „Bitte nicht stören“ kann ihn trotzdem
-unterdrücken), am Ende noch einmal für „Brot fertig“.
+wie bei einer Wecker-App, am Ende noch einmal für „Brot fertig“: der Weckton läuft in Schleife
+über die Wecker-Lautstärke (auch wenn das Handy auf lautlos steht) und vibriert, bis du einen
+Knopf drückst, die App öffnest oder die Benachrichtigung wegwischst, höchstens 10 Minuten.
 
 - **Erledigt** in der Benachrichtigung oder in der App: die Wartezeit danach beginnt jetzt, alle
   weiteren Wecker rücken mit.
@@ -184,11 +185,18 @@ doch im Browser, auf der Seite *In Brot-Timer öffnen* tippen.
 
 Auf der Startseite unter **Sauerteig** → *Erinnerung anlegen* (bzw. *+ Sauerteig*; geht auch ohne Mealie): Name
 („Roggensauer“), *Auffrischen alle* x Tage, das erste Mal und die Uhrzeit. Zur Uhrzeit kommt ein
-Hinweis mit **Aufgefrischt** und **In 1 h**. Bleibt er liegen, steht der Sauerteig auf der
+Wecker (2 Minuten Weckton) mit **Aufgefrischt** und **In 1 h**. Bleibt er liegen, steht der Sauerteig auf der
 Startseite als fällig und die App erinnert am nächsten Tag noch einmal. Nach dem Auffrischen
 beginnt der Rhythmus neu: das nächste Mal ist dann x Tage nach heute. Mehrere Sauerteige
 (Roggen, Weizen, Lievito madre …) bekommen je ihre eigene Erinnerung. Antippen öffnet den
 Sauerteig zum Ändern oder Entfernen; *Jetzt aufgefrischt* lässt sich dort kurz rückgängig machen.
+
+**Gärbox → Kühlschrank**: Nach dem Auffrischen reift der Sauerteig in der Gärbox. Mit *Danach in
+den Kühlschrank* (Standard: an) klingelt es nach *frühestens* 8 Stunden und, falls er dann noch
+nicht drin ist, nach *spätestens* 12 Stunden noch einmal (beides in halben Stunden einstellbar).
+Die Kachel auf der Startseite zeigt solange „In der Gärbox, in den Kühlschrank 02:00–06:00“;
+**Im Kühlschrank** (in der Kachel, auf der Sauerteig-Seite oder im Wecker) beendet das, **In 1 h**
+verschiebt die Erinnerung.
 
 ## Was Brot-Timer nicht kann
 
