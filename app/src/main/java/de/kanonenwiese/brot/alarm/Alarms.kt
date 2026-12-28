@@ -196,9 +196,14 @@ object Alarms {
                 .addAction(0, "Erledigt", broadcast(context, ACTION_DONE, bake.id, step))
                 .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
         }
-        val n = b.build().apply { flags = flags or android.app.Notification.FLAG_INSISTENT }
-        @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(notificationId(bake.id), n)
+        // Rings through RingService (alarm volume, loops until a button is pressed); if the system does not
+        // allow that, a normal notification that repeats the channel's sound.
+        val loud = b.build().apply { flags = flags or android.app.Notification.FLAG_INSISTENT }
+        b.setDeleteIntent(RingService.stopIntent(context))
+        if (!RingService.start(context, notificationId(bake.id), b.setSilent(true).build())) {
+            @Suppress("MissingPermission")
+            NotificationManagerCompat.from(context).notify(notificationId(bake.id), loud)
+        }
     }
 
     /** "In 10 min: Dehnen und Falten" – shortly before a hands-on step; the alarm replaces it. */

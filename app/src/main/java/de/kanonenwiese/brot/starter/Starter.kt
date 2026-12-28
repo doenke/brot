@@ -25,7 +25,37 @@ data class Starter(
     val snoozedTo: Long? = null,
     /** Reminders before this time (epoch ms) are done: creation, last refresh or change of the rhythm. */
     val handledUntil: Long = 0,
+    /** After refreshing: remind to put it from the proofing box into the fridge. */
+    val fridge: Boolean = true,
+    /** Earliest and latest time in the proofing box, minutes. */
+    val fridgeMin: Int = 8 * 60,
+    val fridgeMax: Int = 12 * 60,
+    /** Refreshed at this time and not yet in the fridge, epoch ms; null when it is in the fridge. */
+    val ripeningSince: Long? = null,
+    /** Fridge reminder moved to this time with "In 1 h", epoch ms. */
+    val fridgeSnoozedTo: Long? = null,
 ) {
+    /** From when it may go into the fridge (epoch ms), or null when it is not ripening. */
+    fun fridgeFrom(): Long? = ripeningSince?.let { it + fridgeMin * 60_000L }
+
+    /** By when it should be in the fridge (epoch ms). */
+    fun fridgeBy(): Long? = ripeningSince?.let { it + maxOf(fridgeMin, fridgeMax) * 60_000L }
+
+    /** Next fridge reminder: at the earliest time, again at the latest, or the snoozed time; null when none is left. */
+    fun nextFridgeAlarm(now: Long): Long? {
+        val from = fridgeFrom() ?: return null
+        fridgeSnoozedTo?.let { if (it > now) return it }
+        val after = maxOf(now, fridgeSnoozedTo ?: 0)
+        return listOf(from, fridgeBy()!!).distinct().firstOrNull { it > after }
+    }
+
+    fun fridgeDue(now: Long): Boolean = fridgeFrom()?.let { it <= now } ?: false
+
+    /** Put into the fridge. */
+    fun inFridge() = copy(ripeningSince = null, fridgeSnoozedTo = null)
+
+    fun snoozeFridge(now: Long, minutes: Int) = copy(fridgeSnoozedTo = now + minutes * 60_000L)
+
     /** The reminder due next: the first slot of the rhythm after [handledUntil] (or the snoozed time). */
     fun due(zone: ZoneId): ZonedDateTime {
         snoozedTo?.let { return Instant.ofEpochMilli(it).atZone(zone) }
@@ -53,7 +83,10 @@ data class Starter(
     /** Refreshed now: the rhythm starts again from today, the next reminder is in [every] days. */
     fun fed(now: Long, zone: ZoneId): Starter {
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        return copy(lastFed = now, snoozedTo = null, startDay = today.plusDays(every.toLong()).toEpochDay(), handledUntil = now)
+        return copy(
+            lastFed = now, snoozedTo = null, startDay = today.plusDays(every.toLong()).toEpochDay(), handledUntil = now,
+            ripeningSince = if (fridge) now else null, fridgeSnoozedTo = null,
+        )
     }
 
     /** Remind again in [minutes]. */
@@ -62,6 +95,12 @@ data class Starter(
     /** New rhythm from the editor; reminders before now do not ring any more. */
     fun withRhythm(name: String, startDay: Long, every: Int, time: Int, now: Long) =
         copy(name = name, startDay = startDay, every = every.coerceAtLeast(1), time = time, snoozedTo = null, handledUntil = now)
+
+    /** Fridge settings from the editor (hours or minutes as in the model). */
+    fun withFridge(on: Boolean, min: Int, max: Int) = copy(
+        fridge = on, fridgeMin = min.coerceAtLeast(0), fridgeMax = max.coerceAtLeast(min.coerceAtLeast(0)),
+        ripeningSince = if (on) ripeningSince else null,
+    )
 
     companion object {
         fun create(name: String, startDay: Long, every: Int, time: Int, now: Long) =

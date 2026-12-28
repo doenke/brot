@@ -106,7 +106,9 @@ fun RecipeListScreen(
                 Button(onClick = onSettings) { Text("Mealie verbinden") }
                 // The starter reminder works without Mealie.
                 Column(Modifier.widthIn(max = 720.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StarterSection(starters, now, onStarter) { id -> scope.launch { StarterAlarms.fed(app, id) } }
+                    StarterSection(starters, now, onStarter, { id -> scope.launch { StarterAlarms.fed(app, id) } }) { id ->
+                    scope.launch { StarterAlarms.inFridge(app, id) }
+                }
                 }
             }
             return@Scaffold
@@ -128,7 +130,9 @@ fun RecipeListScreen(
                                 bakes.sortedBy { it.current?.let(it.starts::get) ?: Long.MAX_VALUE }
                                     .forEach { b -> BakeTile(b, now) { onBake(b.id) } }
                             }
-                            StarterSection(starters, now, onStarter) { id -> scope.launch { StarterAlarms.fed(app, id) } }
+                            StarterSection(starters, now, onStarter, { id -> scope.launch { StarterAlarms.fed(app, id) } }) { id ->
+                    scope.launch { StarterAlarms.inFridge(app, id) }
+                }
                             Text("Was backen wir?", style = MaterialTheme.typography.headlineLarge)
                             if ((recipes?.size ?: 0) > 6) {
                                 OutlinedTextField(
@@ -180,7 +184,13 @@ internal fun RecipeTile(recipe: RecipeSummary, onClick: () -> Unit) {
 
 /** "Sauerteig" heading, the starter cards and the button for a new one. */
 @Composable
-private fun StarterSection(starters: List<Starter>, now: Long, onStarter: (String?) -> Unit, onFed: (String) -> Unit) {
+private fun StarterSection(
+    starters: List<Starter>,
+    now: Long,
+    onStarter: (String?) -> Unit,
+    onFed: (String) -> Unit,
+    onFridge: (String) -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Sauerteig", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
         TextButton(onClick = { onStarter(null) }) { Text(if (starters.isEmpty()) "Erinnerung anlegen" else "+ Sauerteig") }
@@ -193,6 +203,6 @@ private fun StarterSection(starters: List<Starter>, now: Long, onStarter: (Strin
         )
     }
     starters.sortedBy { it.nextAlarm(0, ZoneId.systemDefault()) }.forEach { s ->
-        StarterTile(s, now, onClick = { onStarter(s.id) }) { onFed(s.id) }
+        StarterTile(s, now, onClick = { onStarter(s.id) }, onFed = { onFed(s.id) }, onFridge = { onFridge(s.id) })
     }
 }

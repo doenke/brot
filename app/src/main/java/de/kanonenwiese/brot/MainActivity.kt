@@ -40,6 +40,12 @@ class MainActivity : ComponentActivity() {
     private var openLink by mutableStateOf<String?>(null)
     private var openStarter by mutableStateOf<String?>(null)
 
+    override fun onResume() {
+        super.onResume()
+        // Opening the app silences a ringing alarm; the notification and its buttons stay.
+        de.kanonenwiese.brot.alarm.RingService.stop(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         read(intent)

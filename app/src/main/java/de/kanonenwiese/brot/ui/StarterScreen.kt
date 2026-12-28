@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.kanonenwiese.brot.alarm.StarterAlarms
+import de.kanonenwiese.brot.alarm.formatHours
+import androidx.compose.material3.Switch
 import de.kanonenwiese.brot.plan.clockOf
 import de.kanonenwiese.brot.plan.dayShort
 import de.kanonenwiese.brot.starter.Starter
@@ -76,28 +78,57 @@ internal fun dueText(starter: Starter, now: Long, zone: ZoneId = ZoneId.systemDe
     }
 }
 
-/** Card for the start page: name, rhythm and when it wants to be refreshed next. */
+/** "In den Kühlschrank ab 02:30, spätestens 06:30" while it ripens in the proofing box; null otherwise. */
+internal fun fridgeText(starter: Starter, now: Long): String? {
+    val from = starter.fridgeFrom() ?: return null
+    val by = starter.fridgeBy()!!
+    val zone = ZoneId.systemDefault()
+    fun c(ms: Long) = clockOf(Instant.ofEpochMilli(ms).atZone(zone))
+    return when {
+        now >= by -> "Seit ${c(by)} überfällig: ab in den Kühlschrank"
+        now >= from -> "Jetzt in den Kühlschrank, spätestens ${c(by)}"
+        from == by -> "In der Gärbox, in den Kühlschrank um ${c(from)}"
+        else -> "In der Gärbox, in den Kühlschrank ${c(from)}–${c(by)}"
+    }
+}
+
+/** Card for the start page: name, rhythm and when it wants to be refreshed next (or into the fridge). */
 @Composable
-internal fun StarterTile(starter: Starter, now: Long, onClick: () -> Unit, onFed: () -> Unit) {
+internal fun StarterTile(starter: Starter, now: Long, onClick: () -> Unit, onFed: () -> Unit, onFridge: () -> Unit = {}) {
     val due = starter.isDue(now, ZoneId.systemDefault())
+    val fridge = fridgeText(starter, now)
+    val fridgeDue = starter.fridgeDue(now)
+    val alert = due || fridgeDue
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, if (due) BrotColors.Crust else Color(0xFFEDE3D5)),
+        border = BorderStroke(1.dp, if (alert) BrotColors.Crust else Color(0xFFEDE3D5)),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(starter.name, fontWeight = FontWeight.SemiBold)
+                if (fridge != null) {
+                    Text(
+                        fridge,
+                        fontSize = 13.sp,
+                        color = if (fridgeDue) BrotColors.Crust else BrotColors.Dark,
+                        fontWeight = if (fridgeDue) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
                 Text(
                     if (due) dueText(starter, now).replaceFirstChar { it.uppercase() } else "Auffrischen ${dueText(starter, now)}",
                     fontSize = 13.sp,
-                    color = if (due) BrotColors.Crust else BrotColors.Dark,
+                    color = if (due) BrotColors.Crust else if (fridge != null) BrotColors.Muted else BrotColors.Dark,
                     fontWeight = if (due) FontWeight.SemiBold else FontWeight.Normal,
                 )
                 Text(if (starter.every == 1) "jeden Tag" else "alle ${starter.every} Tage", fontSize = 12.sp, color = BrotColors.Muted)
             }
-            if (due) Button(onClick = onFed) { Text("Aufgefrischt") }
+            when {
+                due -> Button(onClick = onFed) { Text("Aufgefrischt") }
+                fridgeDue -> Button(onClick = onFridge) { Text("Im Kühlschrank") }
+                fridge != null -> OutlinedButton(onClick = onFridge) { Text("Im Kühlschrank") }
+            }
         }
     }
 }
@@ -117,6 +148,9 @@ fun StarterScreen(id: String?, onBack: () -> Unit) {
     var startDay by remember(existing?.id) { mutableLongStateOf(existing?.startDay ?: LocalDate.now(zone).toEpochDay()) }
     var every by remember(existing?.id) { mutableIntStateOf(existing?.every ?: 7) }
     var time by remember(existing?.id) { mutableIntStateOf(existing?.time ?: (18 * 60)) }
+    var fridge by remember(existing?.id) { mutableStateOf(existing?.fridge ?: true) }
+    var fridgeMin by remember(existing?.id) { mutableIntStateOf(existing?.fridgeMin ?: (8 * 60)) }
+    var fridgeMax by remember(existing?.id) { mutableIntStateOf(existing?.fridgeMax ?: (12 * 60)) }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -149,7 +183,19 @@ fun StarterScreen(id: String?, onBack: () -> Unit) {
                                 val d = Instant.ofEpochMilli(it).atZone(zone)
                                 Text("Zuletzt aufgefrischt ${dateText(d.toLocalDate())} ${clockOf(d)}", color = Color(0xFFCDBBA8), fontSize = 13.sp)
                             }
+                            fridgeText(s, now)?.let {
+                                Text(it, color = if (s.fridgeDue(now)) Color(0xFFF2B583) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            }
                             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (s.ripeningSince != null) {
+                                    Button(onClick = {
+                                        scope.launch {
+                                            StarterAlarms.inFridge(a, s.id) ?: return@launch
+                                            val r = snackbar.showSnackbar("Im Kühlschrank", actionLabel = "Rückgängig")
+                                            if (r == SnackbarResult.ActionPerformed) StarterAlarms.undo(a, s.id)
+                                        }
+                                    }) { Text("Im Kühlschrank") }
+                                }
                                 Button(onClick = {
                                     scope.launch {
                                         val b = StarterAlarms.fed(a, s.id) ?: return@launch
@@ -191,9 +237,22 @@ fun StarterScreen(id: String?, onBack: () -> Unit) {
                         OutlinedButton(onClick = { pickTime = true }) { Text("%02d:%02d".format(time / 60, time % 60)) }
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Danach in den Kühlschrank", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Switch(checked = fridge, onCheckedChange = { fridge = it })
+                }
+                if (fridge) {
+                    HourStepper("Frühestens nach", fridgeMin) {
+                        fridgeMin = it
+                        if (fridgeMax < it) fridgeMax = it
+                    }
+                    HourStepper("Spätestens nach", fridgeMax) { fridgeMax = it.coerceAtLeast(fridgeMin) }
+                }
                 Text(
-                    "Zur Uhrzeit erinnert dich ein Hinweis mit „Aufgefrischt“ und „In 1 h“. Bleibt er liegen, " +
-                        "erinnert die App am nächsten Tag noch einmal. Nach dem Auffrischen beginnt der Rhythmus neu.",
+                    "Zur Uhrzeit erinnert dich ein Wecker mit „Aufgefrischt“ und „In 1 h“. Bleibt er liegen, " +
+                        "erinnert die App am nächsten Tag noch einmal. Nach dem Auffrischen beginnt der Rhythmus neu" +
+                        (if (fridge) ", und nach ${formatHours(fridgeMin)} in der Gärbox klingelt es zum Kühlschrank" +
+                            (if (fridgeMax > fridgeMin) " (noch einmal nach ${formatHours(fridgeMax)})." else ".") else "."),
                     style = MaterialTheme.typography.bodySmall,
                     color = BrotColors.Muted,
                 )
@@ -203,9 +262,11 @@ fun StarterScreen(id: String?, onBack: () -> Unit) {
                             val t = System.currentTimeMillis()
                             val n = name.trim().ifEmpty { "Sauerteig" }
                             if (existing == null) {
-                                StarterAlarms.add(a, Starter.create(n, startDay, every, time, t))
+                                StarterAlarms.add(a, Starter.create(n, startDay, every, time, t).withFridge(fridge, fridgeMin, fridgeMax))
                             } else {
-                                StarterAlarms.change(a, existing.id) { it.withRhythm(n, startDay, every, time, t) }
+                                StarterAlarms.change(a, existing.id) {
+                                    it.withRhythm(n, startDay, every, time, t).withFridge(fridge, fridgeMin, fridgeMax)
+                                }
                             }
                             onBack()
                         }
@@ -257,5 +318,16 @@ fun StarterScreen(id: String?, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Behalten") } },
         )
+    }
+}
+
+/** "Frühestens nach  − 8 h +" in half-hour steps. */
+@Composable
+private fun HourStepper(label: String, minutes: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(1f))
+        OutlinedButton(onClick = { onChange((minutes - 30).coerceAtLeast(30)) }, enabled = minutes > 30) { Text("−") }
+        Text(formatHours(minutes), fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        OutlinedButton(onClick = { onChange((minutes + 30).coerceAtMost(48 * 60)) }) { Text("+") }
     }
 }

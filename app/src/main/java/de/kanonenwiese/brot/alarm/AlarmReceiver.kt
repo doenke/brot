@@ -17,6 +17,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
+                if (intent.action == Alarms.ACTION_DONE || intent.action == Alarms.ACTION_SNOOZE) RingService.stop(app)
                 when (intent.action) {
                     Alarms.ACTION_FIRE -> {
                         val bake = app.bakes.update(id) { b ->
