@@ -36,10 +36,15 @@ kein Konto, kein Tracking, keine Werbung.
 - **Deine Termine daneben** – wähle Kalender von deinem Gerät aus, und ihre Termine erscheinen
   im Plan. So siehst du, dass das Falten mit dem Zahnarzt kollidiert. Brot-Timer liest nur,
   er trägt nichts ein.
-- **Wecker für jeden Handgriff** – mit „Erledigt“ und „+15 min“ direkt in der Benachrichtigung.
-  „Erledigt“ plant den Rest ab jetzt neu. Mehrere Brote gleichzeitig gehen auch.
+- **Wecker für jeden Handgriff** – klingelt wie eine Wecker-App, auf dem Sperrbildschirm groß mit
+  „Erledigt“ und „+15 min“ (auch mit Teigfingern zu treffen). „Erledigt“ plant den Rest ab jetzt
+  neu. Mehrere Brote gleichzeitig gehen auch. Ein Probealarm zeigt vorher, ob alles klingelt.
 - **Live während der Gare** – Countdown bis zum nächsten Handgriff, Wartezeit unterwegs
-  verlängern oder kürzen, „Schon so weit“, Rückgängig und auf Wunsch eine Vorwarnung.
+  verlängern oder kürzen, „Schon so weit“, Rückgängig und auf Wunsch eine Vorwarnung. Der
+  Countdown steht auch als laufende Benachrichtigung oben im Handy.
+- **Zutaten im Handgriff** – zu „Hauptteig kneten“ steht gleich dabei, was hineinkommt.
+- **Aus jedem Brot lernen** – am Ende „Wie war’s?“: Sterne, Notiz und die tatsächlichen
+  Wartezeiten landen in Mealie, auf Wunsch als neue Idealzeit im Backplan.
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
   ihn öffnet, hat Plan und Wecker auf dem eigenen Handy. Ohne App zeigt der Link den Zeitplan
   im Browser.
@@ -107,6 +112,11 @@ eigener Wecker. Steht in einer Mealie-Anweisung „dabei 2x dehnen und falten“
 alle 30 Minuten“, übernimmt die App das von selbst. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
 Angaben des Rezepts bleiben unangetastet.
 
+**Zutaten**: Unter jedem Handgriff öffnet *Zutaten zuordnen* die Zutatenliste des Rezepts zum
+Antippen. Beim Backen stehen die gewählten Zutaten beim Handgriff, im Wecker und während der
+Wartezeit davor schon als „Schon bereitlegen“. Hast du in Mealie Zutaten mit Anweisungen
+verknüpft, übernimmt die App das von selbst; Claude ordnet sie beim Vorschlag ebenfalls zu.
+
 **Mit Claude** *(freiwillig)*: Hinterlegst du in den Einstellungen unter *Claude* einen eigenen
 Anthropic-API-Schlüssel (platform.claude.com → API Keys), fragt die App beim ersten Öffnen eines
 Rezepts ohne Plan: *Backplan mit Claude erstellen?* Claude liest Name, Zutaten und Anleitung und
@@ -156,11 +166,30 @@ Fortschrittsbalken und den Rahmen des Rezepts (*frühestens … · spätestens �
   für einen Moment zurücknehmen.
 - Der Bildschirm bleibt an, solange der Backvorgang offen ist. Das ist praktisch fürs Tablet
   in der Küche.
+- Oben im Handy steht solange eine **laufende Benachrichtigung** mit Countdown: „Stockgare ·
+  Roggenmischbrot – noch 1:12 – Danach: Formen um 14:30“ (ab Android 16 auch als Live-Anzeige
+  in der Statusleiste).
+- Ist das Handy gesperrt, erscheint der Wecker **bildschirmfüllend** mit großen Knöpfen
+  *Erledigt*, *+15 min* und *Nur Ton aus* – wie bei der Wecker-App.
+
+**Wie war’s?** Ist das Brot fertig, fragt die App nach: Sterne, eine Notiz und – sofern du die
+Handgriffe mit *Erledigt* abgeschlossen hast – wie lange die Wartezeiten wirklich gedauert haben
+(„Stockgare 3 h 45 statt 3 h“). Deutlich abweichende Zeiten sind zum Übernehmen angehakt. *In
+Mealie eintragen* schreibt den Backvorgang mit Notiz in den Verlauf des Rezepts (wie „Gemacht“
+in Mealie) und setzt bei angehakten Zeiten die Idealzeit im Backplan neu; Minimum und Maximum
+wachsen mit, falls nötig.
 
 In den Einstellungen unter **Wecker** lässt sich eine **Vorwarnung** 5, 10, 15 oder 30 Minuten
 vor jedem Handgriff einschalten: ein leiser Hinweis mit „+15 min“, den der eigentliche Wecker
-dann ersetzt. *Ton und Vibration* öffnet die Android-Einstellungen der drei Kanäle
-(Handgriffe, Vorwarnung, Stand).
+dann ersetzt. *Ton und Vibration* öffnet die Android-Einstellungen der Kanäle.
+
+**Klingelt der Wecker?** Ebenfalls in den Einstellungen prüft die App alles, was einen Wecker
+ausbremsen kann: Benachrichtigungen, Vollbild-Wecker, Akku-Optimierung und Wecker-Lautstärke,
+jeweils mit einem Knopf, der direkt zur passenden Android-Einstellung führt. Auf Samsung-Geräten
+steht zusätzlich der Hinweis, Brot-Timer unter *Akku → Hintergrund-Nutzungslimits → Nie
+schlafende Apps* einzutragen (das kann die App nicht selbst prüfen). Stimmt etwas nicht, zeigt
+die Startseite „Wecker könnten ausfallen“. **Probealarm in 10 Sekunden** klingelt genau wie ein
+echter Wecker – am besten danach das Handy sperren.
 
 Laufende Backvorgänge stehen oben auf der Startseite; mehrere gleichzeitig gehen. Jeder hat eine
 eigene Kopie des Plans – ändert jemand das Rezept in Mealie, bleibt der laufende Backvorgang, wie

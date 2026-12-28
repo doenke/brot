@@ -61,7 +61,10 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `bake/Bake.kt` – laufender Backvorgang (Plan-Kopie, Wartezeiten, Startzeit je Schritt in ms, `done`):
   `markDone` (Rest ab jetzt neu), `snooze`, `setWait`/`bringForward` (ändern die Wartezeit davor über `moveTo`),
   `preAlarms(now, lead)`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
-  „Brot fertig“). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow, `update(undoable = true)` + `undo` (nur im Speicher). `bake/Share.kt` – Teilen-Link
+  „Brot fertig“). Lernen: `sourcePlan` + `source` (ausgeschriebener Schritt → Planschritt), `doneAt` (Zeit von
+  „Erledigt“), `actualWaits()`, `BakePlan.learnFrom`; „Wie war's?“ (`ReviewCard` in `BakeScreen`) trägt per
+  `MealieClient.markMade` in Mealies Timeline ein (`POST /api/recipes/timeline/events`, `PATCH …/last-made`;
+  nicht gegen echtes Mealie getestet). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow, `update(undoable = true)` + `undo` (nur im Speicher). `bake/Share.kt` – Teilen-Link
   `https://brot.kanonenwiese.de/teilen/#…` bzw. `brot://teilen#…` (JSON → raw deflate → base64url, nur im
   Fragment); `origin`/`shareId` hält denselben Backvorgang auf mehreren Handys zusammen (erneutes Teilen
   aktualisiert). Seite für den Browser: `web/teilen/index.html` (ohne Nachladen).
@@ -70,6 +73,13 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   für App und Benachrichtigung. `alarm/RingService.kt` – Weckton wie eine Wecker-App
   (Vordergrunddienst `mediaPlayback`, MediaPlayer auf `USAGE_ALARM` in Schleife + Vibration, Benachrichtigung
   stumm; `stop` sofort, auch bei App öffnen/Knopf/Wegwischen; geht der Start nicht, normale laute Benachrichtigung).
+  `RingService.alarm(...)` ist der gemeinsame Weg für alle Wecker (Handgriffe, Sauerteig, Probealarm) und hängt
+  `alarm/AlarmActivity.kt` als Full-Screen-Intent an (Vollbild über dem Sperrbildschirm, `AlarmContent` mit Text,
+  Zutaten und den PendingIntents der Knöpfe; schließt sich über `RingService.ringing`). `alarm/AlarmCheck.kt` –
+  „Klingelt der Wecker?“ (Benachrichtigungen, exakte Wecker bis 32, Full-Screen ab 34, Akku-Optimierung, Wecker-
+  Lautstärke, Samsung-Hinweis) + Probealarm (`ACTION_TEST`). `alarm/LiveNotification.kt` – laufende Benachrichtigung
+  je Backvorgang mit Chronometer-Countdown (`liveState`, Kanal „laufend“, `setRequestPromotedOngoing`), aktualisiert in
+  `Alarms.schedule`/`ring`.
   `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
   Zeit-/Zonenwechsel, Update.
 - `starter/Starter.kt` – Sauerteig-Erinnerung (Rhythmus `startDay` + `every` Tage um `time`, `due`, `nextAlarm`
@@ -92,7 +102,8 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   (übrige Extras bleiben erhalten). `mealie/Models.kt` – Rezept-Modelle, `extrasWithPlan`.
 - `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
-  Minuten; `wait.folds` = Zwischengriffe `{count, name, every (0 = gleichmäßig), active}`, `foldOffsets`),
+  Minuten; `ingredients` je Schritt = Zutatenzeilen aus Mealie (aus `ingredientReferences`, Editor-Chips, Claude);
+  `wait.folds` = Zwischengriffe `{count, name, every (0 = gleichmäßig), active}`, `foldOffsets`),
   Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
   `plan/PlanDraft.kt` – Editor-Formular ↔ Plan. `plan/MealieSteps.kt` – Plan aus Mealies Schrittzeiten
   (`durationSeconds` je Anweisung; ≤ 20 min Handgriff, sonst 10 min + Wartezeit, letzter Schritt ganz,
