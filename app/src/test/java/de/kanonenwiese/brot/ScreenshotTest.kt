@@ -113,7 +113,7 @@ class ScreenshotTest {
 
     @Test
     fun editorPhone() = shoot("editor-handy") {
-        val drafts = mutableStateListOf(*PlanDraft.from(plan).toTypedArray())
+        val drafts = mutableStateListOf(*PlanDraft.from(plan).toTypedArray()).also { it[0] = it[0].copy(name = "Vorteig aus Anstellgut, Roggenmehl und Wasser ansetzen") }
         Scaffold(topBar = { BrotTopBar("Backplan: Roggenmischbrot", onBack = {}) }) { p ->
             Box(Modifier.padding(p)) { StepList(drafts, recipe, emptyList(), null, showInstructions = true, onDelete = {}) }
         }

@@ -334,7 +334,9 @@ private fun StepEditor(
                 onValueChange = { onChange(draft.copy(name = it)) },
                 label = { Text("Handgriff") },
                 placeholder = { Text("z. B. Dehnen und falten") },
-                singleLine = true,
+                // Wraps instead of scrolling sideways: suggested names can be longer than the field.
+                minLines = 1,
+                maxLines = 4,
                 modifier = Modifier.weight(2f),
             )
             DurationField("Dauer", draft.active, Modifier.weight(1f)) { onChange(draft.copy(active = it)) }
@@ -350,7 +352,7 @@ private fun StepEditor(
                     onValueChange = { onChange(draft.copy(waitName = it)) },
                     label = { Text("Wartezeit") },
                     placeholder = { Text("z. B. Stockgare") },
-                    singleLine = true,
+                    maxLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,7 +384,7 @@ private fun StepEditor(
                             value = draft.foldName,
                             onValueChange = { onChange(draft.copy(foldName = it)) },
                             label = { Text("Handgriff") },
-                            singleLine = true,
+                            maxLines = 3,
                             modifier = Modifier.weight(3f),
                         )
                     }

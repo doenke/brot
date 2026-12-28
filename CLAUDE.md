@@ -72,7 +72,7 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `starter/Starter.kt` – Sauerteig-Erinnerung (Rhythmus `startDay` + `every` Tage um `time`, `due`, `nextAlarm`
   = einmal am Tag wieder, solange fällig, `fed` startet den Rhythmus ab heute neu, `snooze`), `StarterStore`
   (`files/starters.json`). `alarm/StarterAlarms.kt` – Kanal „Sauerteig“, `StarterReceiver`
-  (Aufgefrischt/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile` auf der Startseite).
+  (Aufgefrischt/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile`, `StarterSection` auf der Startseite, auch ohne Mealie).
 - `ai/ClaudePlanner.kt` – Planvorschlag per offiziellem Java-SDK (`com.anthropic:anthropic-java`, OkHttp),
   Modell `claude-opus-5-6`, Effort `medium`, Structured Outputs (flaches Schema in `ai/PlanPrompt.kt`, dort auch
   Prompt, Rezepttext und `parse`), Server-Fallbacks (`fallbacks: "default"`, Beta-Header), deutsche Fehler

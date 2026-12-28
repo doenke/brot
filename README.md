@@ -182,7 +182,7 @@ doch im Browser, auf der Seite *In Brot-Timer öffnen* tippen.
 
 ### 7. Sauerteig auffrischen
 
-Auf der Startseite unter **Sauerteig** → *Erinnerung anlegen* (bzw. *+ Sauerteig*): Name
+Auf der Startseite unter **Sauerteig** → *Erinnerung anlegen* (bzw. *+ Sauerteig*; geht auch ohne Mealie): Name
 („Roggensauer“), *Auffrischen alle* x Tage, das erste Mal und die Uhrzeit. Zur Uhrzeit kommt ein
 Hinweis mit **Aufgefrischt** und **In 1 h**. Bleibt er liegen, steht der Sauerteig auf der
 Startseite als fällig und die App erinnert am nächsten Tag noch einmal. Nach dem Auffrischen
