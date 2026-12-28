@@ -88,6 +88,7 @@ object StarterAlarms {
         RingService.stop(app)
         NotificationManagerCompat.from(app).cancel(notificationId(id))
         NotificationManagerCompat.from(app).cancel(fridgeNotificationId(id))
+        de.kanonenwiese.brot.widget.BrotWidget.update(app)
     }
 
     fun rescheduleAll(app: BrotApp) = app.starters.starters.value.forEach { schedule(app, it) }
@@ -101,6 +102,7 @@ object StarterAlarms {
         val fridge = broadcast(context, ACTION_FRIDGE, starter.id)
         am.cancel(fridge)
         starter.nextFridgeAlarm(now)?.let { exact(am, it, fridge) }
+        de.kanonenwiese.brot.widget.BrotWidget.update(context)
     }
 
     private fun exact(am: AlarmManager, time: Long, pi: PendingIntent) {
@@ -119,7 +121,7 @@ object StarterAlarms {
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun openIntent(context: Context, id: String): PendingIntent {
+    fun openIntent(context: Context, id: String): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .setData("brot://starter/$id".toUri())
             .putExtra(EXTRA_STARTER, id)

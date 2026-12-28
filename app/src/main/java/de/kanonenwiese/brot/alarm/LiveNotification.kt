@@ -46,6 +46,7 @@ object LiveNotification {
     private fun id(bakeId: String) = "live:$bakeId".hashCode()
 
     fun update(context: Context, bake: Bake, now: Long = System.currentTimeMillis()) {
+        de.kanonenwiese.brot.widget.BrotWidget.update(context)
         val state = liveState(bake, now)
         if (state == null) {
             cancel(context, bake.id)
@@ -74,5 +75,8 @@ object LiveNotification {
         NotificationManagerCompat.from(context).notify(id(bake.id), n)
     }
 
-    fun cancel(context: Context, bakeId: String) = NotificationManagerCompat.from(context).cancel(id(bakeId))
+    fun cancel(context: Context, bakeId: String) {
+        NotificationManagerCompat.from(context).cancel(id(bakeId))
+        de.kanonenwiese.brot.widget.BrotWidget.update(context)
+    }
 }

@@ -267,4 +267,31 @@ class ScreenshotTest {
             )
         }
     }
+
+    /** The home screen widget, rendered from its RemoteViews (sizes as on a phone, 4 × 2 cells). */
+    @Test
+    @Config(qualifiers = "w411dp-h900dp-xxhdpi")
+    fun widget() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val now = System.currentTimeMillis()
+        val rows = listOf(
+            de.kanonenwiese.brot.widget.WidgetRow("Stockgare · Roggenmischbrot", "Danach: Dehnen und Falten um 11:25", now + 52 * 60_000L, bakeId = "a"),
+            de.kanonenwiese.brot.widget.WidgetRow("Roggensauer", "Fällig seit 18:00", starterId = "b"),
+            de.kanonenwiese.brot.widget.WidgetRow("Lievito madre", "In der Gärbox, in den Kühlschrank 02:00–06:00", starterId = "c"),
+        )
+        val parent = android.widget.FrameLayout(context)
+        val view = de.kanonenwiese.brot.widget.BrotWidget.views(context, rows, now).apply(context, parent)
+        val d = context.resources.displayMetrics.density
+        val w = (360 * d).toInt()
+        view.measure(
+            android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+        )
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        val bitmap = Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.rgb(120, 140, 160))
+        view.draw(android.graphics.Canvas(bitmap))
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "widget.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

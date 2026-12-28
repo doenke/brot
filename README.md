@@ -43,6 +43,7 @@ kein Konto, kein Tracking, keine Werbung.
   verlängern oder kürzen, „Schon so weit“, Rückgängig und auf Wunsch eine Vorwarnung. Der
   Countdown steht auch als laufende Benachrichtigung oben im Handy.
 - **Zutaten im Handgriff** – zu „Hauptteig kneten“ steht gleich dabei, was hineinkommt.
+- **Widget** – der nächste Handgriff mit Countdown und fällige Sauerteige auf dem Startbildschirm.
 - **Aus jedem Brot lernen** – am Ende „Wie war’s?“: Sterne, Notiz und die tatsächlichen
   Wartezeiten landen in Mealie, auf Wunsch als neue Idealzeit im Backplan.
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
@@ -190,6 +191,11 @@ steht zusätzlich der Hinweis, Brot-Timer unter *Akku → Hintergrund-Nutzungsli
 schlafende Apps* einzutragen (das kann die App nicht selbst prüfen). Stimmt etwas nicht, zeigt
 die Startseite „Wecker könnten ausfallen“. **Probealarm in 10 Sekunden** klingelt genau wie ein
 echter Wecker – am besten danach das Handy sperren.
+
+**Widget**: Lange auf den Startbildschirm tippen → *Widgets* → *Brot-Timer*. Es zeigt jeden
+laufenden Backvorgang mit dem nächsten Handgriff und einem Countdown, darunter Sauerteige, die
+fällig sind, in der Gärbox stehen oder innerhalb eines Tages dran sind (höchstens vier Zeilen,
+das Dringendste oben). Antippen öffnet den Backvorgang bzw. den Sauerteig.
 
 Laufende Backvorgänge stehen oben auf der Startseite; mehrere gleichzeitig gehen. Jeder hat eine
 eigene Kopie des Plans – ändert jemand das Rezept in Mealie, bleibt der laufende Backvorgang, wie

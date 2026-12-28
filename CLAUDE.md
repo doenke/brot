@@ -87,6 +87,10 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   `ripeningSince`, `fridgeMin/Max`, `nextFridgeAlarm`, `inFridge`), `StarterStore`
   (`files/starters.json`). `alarm/StarterAlarms.kt` – Kanal „Sauerteig“, `StarterReceiver`
   (Aufgefrischt/In 1 h, Im Kühlschrank/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile`, `StarterSection` auf der Startseite, auch ohne Mealie).
+- `widget/BrotWidget.kt` – Startbildschirm-Widget mit RemoteViews (`res/layout/widget*.xml`,
+  `res/xml/brot_widget_info.xml`), Zeilen aus `widgetRows` (reines Kotlin, `WidgetTest`), Chronometer-Countdown;
+  `BrotWidget.update` wird aus `LiveNotification.update/cancel`, `Alarms.remove` und `StarterAlarms.schedule/remove`
+  aufgerufen. Screenshot `widget.png` rendert die RemoteViews.
 - `ai/ClaudePlanner.kt` – Planvorschlag per offiziellem Java-SDK (`com.anthropic:anthropic-java`, OkHttp),
   Modell `claude-opus-5-6`, Effort `medium`, Structured Outputs (flaches Schema in `ai/PlanPrompt.kt`, dort auch
   Prompt, Rezepttext und `parse`), Server-Fallbacks (`fallbacks: "default"`, Beta-Header), deutsche Fehler

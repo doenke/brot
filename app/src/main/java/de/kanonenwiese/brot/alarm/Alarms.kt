@@ -106,6 +106,7 @@ object Alarms {
         app.bakes.get(id)?.let { cancel(app, it) }
         app.bakes.update(id) { null }
         NotificationManagerCompat.from(app).cancel(notificationId(id))
+        de.kanonenwiese.brot.widget.BrotWidget.update(app)
     }
 
     /** Sets the alarms of all running bakes again (after a restart, a time change or new settings). */

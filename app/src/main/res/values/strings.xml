@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Brot-Timer</string>
+    <string name="widget_description">Nächster Handgriff mit Countdown und fällige Sauerteige</string>
+    <string name="widget_empty">Gerade nichts im Ofen.</string>
 </resources>
