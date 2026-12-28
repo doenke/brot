@@ -43,6 +43,8 @@ kein Konto, kein Tracking, keine Werbung.
 - **Zusammen backen per Teilen** – schick einen Backvorgang über Signal, WhatsApp & Co. Wer
   ihn öffnet, hat Plan und Wecker auf dem eigenen Handy. Ohne App zeigt der Link den Zeitplan
   im Browser.
+- **Sauerteig-Erinnerung** – alle x Tage ab einem Startdatum, für mehrere Sauerteige
+  nebeneinander, mit „Aufgefrischt“ direkt in der Benachrichtigung.
 - **Für sich bleiben** – kein Server, kein Konto, kein Tracking. Die App spricht nur mit deinem
   Mealie; dein API-Token liegt verschlüsselt auf dem Gerät.
 
@@ -165,6 +167,16 @@ der Server bekommt ihn nie zu sehen, und die Seite lädt nichts nach. Teilt jema
 Ist Brot-Timer installiert, öffnet Android den Link direkt in der App. Das klappt, weil die
 Projektseite unter `/.well-known/assetlinks.json` bestätigt, dass die App zu ihr gehört. Landet er
 doch im Browser, auf der Seite *In Brot-Timer öffnen* tippen.
+
+### 7. Sauerteig auffrischen
+
+Auf der Startseite unter **Sauerteig** → *Erinnerung anlegen* (bzw. *+ Sauerteig*): Name
+(„Roggensauer“), *Auffrischen alle* x Tage, das erste Mal und die Uhrzeit. Zur Uhrzeit kommt ein
+Hinweis mit **Aufgefrischt** und **In 1 h**. Bleibt er liegen, steht der Sauerteig auf der
+Startseite als fällig und die App erinnert am nächsten Tag noch einmal. Nach dem Auffrischen
+beginnt der Rhythmus neu: das nächste Mal ist dann x Tage nach heute. Mehrere Sauerteige
+(Roggen, Weizen, Lievito madre …) bekommen je ihre eigene Erinnerung. Antippen öffnet den
+Sauerteig zum Ändern oder Entfernen; *Jetzt aufgefrischt* lässt sich dort kurz rückgängig machen.
 
 ## Was Brot-Timer nicht kann
 

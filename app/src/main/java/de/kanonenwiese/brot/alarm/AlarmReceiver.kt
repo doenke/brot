@@ -48,6 +48,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 CoroutineScope(Dispatchers.Default).launch {
                     try {
                         Alarms.rescheduleAll(context.applicationContext as BrotApp)
+                        StarterAlarms.rescheduleAll(context.applicationContext as BrotApp)
                     } finally {
                         pending.finish()
                     }

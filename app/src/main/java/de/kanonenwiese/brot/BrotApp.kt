@@ -13,9 +13,11 @@ class BrotApp : Application() {
     val mealie by lazy { MealieRepository(settings) }
     val calendars by lazy { CalendarRepository(this) }
     val bakes by lazy { BakeStore(this) }
+    val starters by lazy { de.kanonenwiese.brot.starter.StarterStore(this) }
 
     override fun onCreate() {
         super.onCreate()
         Alarms.createChannels(this)
+        de.kanonenwiese.brot.alarm.StarterAlarms.createChannel(this)
     }
 }

@@ -68,6 +68,10 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   „Handgriffe“ (Weckton, `FLAG_INSISTENT`), „Vorwarnung“ (`ACTION_PRE`, Einstellung `preAlarm`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
   für App und Benachrichtigung. `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
   Zeit-/Zonenwechsel, Update.
+- `starter/Starter.kt` – Sauerteig-Erinnerung (Rhythmus `startDay` + `every` Tage um `time`, `due`, `nextAlarm`
+  = einmal am Tag wieder, solange fällig, `fed` startet den Rhythmus ab heute neu, `snooze`), `StarterStore`
+  (`files/starters.json`). `alarm/StarterAlarms.kt` – Kanal „Sauerteig“, `StarterReceiver`
+  (Aufgefrischt/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile` auf der Startseite).
 - `data/Calendars.kt` – Gerätekalender über CalendarContract (nur lesen, `READ_CALENDAR`), Termine über
   `Instances` (Wiederholungen aufgelöst).
 - `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`, Kalender-IDs), Token über

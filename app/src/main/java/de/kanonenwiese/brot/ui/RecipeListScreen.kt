@@ -1,5 +1,6 @@
 package de.kanonenwiese.brot.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,9 +47,16 @@ import de.kanonenwiese.brot.mealie.RecipeSummary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecipeListScreen(onSettings: () -> Unit, onRecipe: (String) -> Unit, onBake: (String) -> Unit) {
+fun RecipeListScreen(
+    onSettings: () -> Unit,
+    onRecipe: (String) -> Unit,
+    onBake: (String) -> Unit,
+    onStarter: (String?) -> Unit = {},
+) {
     val app = app()
     val bakes by app.bakes.bakes.collectAsState()
+    val starters by app.starters.starters.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val now = rememberNow()
     val settings by app.settings.settings.collectAsState(initial = null)
     var recipes by remember { mutableStateOf(app.mealie.lastList) }
@@ -110,6 +118,24 @@ fun RecipeListScreen(onSettings: () -> Unit, onRecipe: (String) -> Unit, onBake:
                                 Text("Im Ofen und in der Gare", style = MaterialTheme.typography.headlineSmall)
                                 bakes.sortedBy { it.current?.let(it.starts::get) ?: Long.MAX_VALUE }
                                     .forEach { b -> BakeTile(b, now) { onBake(b.id) } }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Sauerteig", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                                androidx.compose.material3.TextButton(onClick = { onStarter(null) }) {
+                                    Text(if (starters.isEmpty()) "Erinnerung anlegen" else "+ Sauerteig")
+                                }
+                            }
+                            if (starters.isEmpty()) {
+                                Text(
+                                    "Erinnert dich alle paar Tage daran, den Sauerteig aufzufrischen. Mehrere Sauerteige gehen auch.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                            starters.sortedBy { it.nextAlarm(0, java.time.ZoneId.systemDefault()) }.forEach { s ->
+                                StarterTile(s, now, onClick = { onStarter(s.id) }) {
+                                    scope.launch { de.kanonenwiese.brot.alarm.StarterAlarms.fed(app, s.id) }
+                                }
                             }
                             Text("Was backen wir?", style = MaterialTheme.typography.headlineLarge)
                             if ((recipes?.size ?: 0) > 6) {

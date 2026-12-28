@@ -195,6 +195,10 @@ class ScreenshotTest {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BakeTile(bake, at(11, 9, 30).toInstant().toEpochMilli()) {}
             BakeTile(bake.copy(done = 4, finished = true), 0L) {}
+            val now = at(11, 9, 30).toInstant().toEpochMilli()
+            val today = at(11, 9, 30).toLocalDate().toEpochDay()
+            de.kanonenwiese.brot.ui.StarterTile(de.kanonenwiese.brot.starter.Starter("a", "Roggensauer", today - 1, 7, 18 * 60), now, {}, {})
+            de.kanonenwiese.brot.ui.StarterTile(de.kanonenwiese.brot.starter.Starter("b", "Lievito madre", today + 3, 4, 8 * 60), now, {}, {})
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import de.kanonenwiese.brot.alarm.Alarms
 import de.kanonenwiese.brot.ui.BakeScreen
 import de.kanonenwiese.brot.ui.ImportScreen
+import de.kanonenwiese.brot.ui.StarterScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -32,10 +33,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class PlanningRoute(val slug: String)
 @Serializable data class BakeRoute(val id: String)
 @Serializable data class ImportRoute(val link: String)
+@Serializable data class StarterRoute(val id: String? = null)
 
 class MainActivity : ComponentActivity() {
     private var openBake by mutableStateOf<String?>(null)
     private var openLink by mutableStateOf<String?>(null)
+    private var openStarter by mutableStateOf<String?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -45,6 +48,7 @@ class MainActivity : ComponentActivity() {
     /** From a notification (extra "bake") or a share link (https://…/brot/teilen/#… or brot://teilen#…). */
     private fun read(intent: Intent) {
         openBake = intent.getStringExtra(Alarms.EXTRA_BAKE)
+        openStarter = intent.getStringExtra(de.kanonenwiese.brot.alarm.StarterAlarms.EXTRA_STARTER)
         openLink = intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW }
     }
 
@@ -64,6 +68,13 @@ class MainActivity : ComponentActivity() {
                         openBake = null
                     }
                 }
+                val starter = openStarter
+                LaunchedEffect(starter) {
+                    if (starter != null) {
+                        nav.navigate(StarterRoute(starter)) { popUpTo<HomeRoute>() }
+                        openStarter = null
+                    }
+                }
                 val link = openLink
                 LaunchedEffect(link) {
                     if (link != null) {
@@ -77,7 +88,11 @@ class MainActivity : ComponentActivity() {
                             onSettings = { nav.navigate(SettingsRoute) },
                             onRecipe = { nav.navigate(RecipeRoute(it)) },
                             onBake = { nav.navigate(BakeRoute(it)) },
+                            onStarter = { nav.navigate(StarterRoute(it)) },
                         )
+                    }
+                    composable<StarterRoute> {
+                        StarterScreen(it.toRoute<StarterRoute>().id, onBack = { if (!nav.popBackStack()) finish() })
                     }
                     composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
                     composable<RecipeRoute> {
