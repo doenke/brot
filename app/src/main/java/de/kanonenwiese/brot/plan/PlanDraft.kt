@@ -11,6 +11,12 @@ data class StepDraft(
     val waitIdeal: String = "",
     val waitMax: String = "",
     val waitStep: String = "15",
+    val hasFolds: Boolean = false,
+    val foldCount: String = "2",
+    val foldName: String = "Dehnen und Falten",
+    /** Empty = spread evenly. */
+    val foldEvery: String = "",
+    val foldActive: String = "2",
 )
 
 object PlanDraft {
@@ -28,6 +34,11 @@ object PlanDraft {
             waitIdeal = s.wait?.let { editDuration(it.ideal) }.orEmpty(),
             waitMax = s.wait?.let { editDuration(it.max) }.orEmpty(),
             waitStep = s.wait?.step?.toString() ?: "15",
+            hasFolds = s.wait?.folds != null,
+            foldCount = s.wait?.folds?.count?.toString() ?: "2",
+            foldName = s.wait?.folds?.name ?: "Dehnen und Falten",
+            foldEvery = s.wait?.folds?.every?.takeIf { it > 0 }?.let(::editDuration).orEmpty(),
+            foldActive = s.wait?.folds?.active?.let(::editDuration) ?: "2",
         )
     }
 
@@ -64,7 +75,17 @@ object PlanDraft {
                 }
                 val step = d.waitStep.trim().ifEmpty { "15" }.let(::parseDuration)
                 if (step == null) problems += "$n: Schrittweite „${d.waitStep}“ verstehe ich nicht."
-                Wait(d.waitName.trim(), min ?: 0, ideal ?: 0, max ?: 0, step ?: 15)
+                val folds = if (!d.hasFolds) null else {
+                    val count = d.foldCount.trim().toIntOrNull()
+                    if (count == null) problems += "$n: Wie oft „${d.foldName.trim()}“? „${d.foldCount}“ ist keine Zahl."
+                    val every = if (d.foldEvery.isBlank()) 0 else parseDuration(d.foldEvery).also {
+                        if (it == null) problems += "$n: Abstand „${d.foldEvery}“ verstehe ich nicht."
+                    }
+                    val active = d.foldActive.trim().ifEmpty { "2" }.let(::parseDuration)
+                    if (active == null) problems += "$n: Dauer „${d.foldActive}“ der Zwischengriffe verstehe ich nicht."
+                    Folds(count ?: 1, d.foldName.trim(), every ?: 0, active ?: 2)
+                }
+                Wait(d.waitName.trim(), min ?: 0, ideal ?: 0, max ?: 0, step ?: 15, folds)
             }
             PlanStep(d.name.trim(), active ?: 0, wait)
         }

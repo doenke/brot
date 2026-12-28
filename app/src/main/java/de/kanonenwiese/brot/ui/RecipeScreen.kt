@@ -144,7 +144,7 @@ fun PlanSummary(plan: BakePlan) {
             }
             step.wait?.let { w ->
                 Text(
-                    "${w.name}: ${waitRange(w)}",
+                    "${w.name}: ${waitRange(w)}" + w.folds?.let { f -> ", dabei ${foldText(f)}" }.orEmpty(),
                     Modifier.padding(start = 24.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -154,6 +154,10 @@ fun PlanSummary(plan: BakePlan) {
         }
     }
 }
+
+/** "2× Dehnen und Falten" / "3× Dehnen und Falten alle 30 min". */
+fun foldText(f: de.kanonenwiese.brot.plan.Folds): String =
+    "${f.count}× ${f.name}" + (if (f.every > 0) " alle ${formatDuration(f.every)}" else "")
 
 fun waitRange(w: Wait): String =
     if (w.fixed) formatDuration(w.ideal)

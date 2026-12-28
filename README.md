@@ -24,7 +24,8 @@ kein Konto, kein Tracking, keine Werbung.
 - **Rezepte aus Mealie** – alle Rezepte mit dem Tag oder der Kategorie „Brot“, ohne Abtippen.
   Mealie bleibt die einzige Quelle.
 - **Ein Backplan je Rezept** – Schritt für Schritt: was du tust und wie lange, und wie lange
-  danach gewartet wird, mit Spanne („Stockgare 2–4 Stunden, ideal 3“). Der Plan liegt im Rezept
+  danach gewartet wird, mit Spanne („Stockgare 2–4 Stunden, ideal 3“), auf Wunsch mit
+  Zwischengriffen („dabei 2× Dehnen und Falten“). Der Plan liegt im Rezept
   in Mealie, damit ihn alle nutzen können; den Editor dafür hat die App, mit den
   Mealie-Anweisungen als Vorlage daneben – auf dem Tablet nebeneinander. Haben die Schritte in
   Mealie schon Zeiten, nimmt die App die gleich mit – planen geht dann auch ganz ohne eigenen Plan.
@@ -90,7 +91,15 @@ Rezept antippen → *Backplan anlegen*. Mit *Aus den Mealie-Schritten
 vorbelegen* bekommst du je Anweisung einen Schritt als Startpunkt. Für jeden Handgriff trägst du
 ein, wie lange er dauert, und ob danach gewartet wird: Name der Wartezeit („Stockgare“), dazu
 Minimum, ideal und Maximum. Zeiten gehen als `45`, `1:30` oder `2h`; Minimum und Maximum leer
-lassen heißt feste Wartezeit. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
+lassen heißt feste Wartezeit.
+
+**Zwischengriffe**: Mit *Dabei Zwischengriffe* bekommt eine Wartezeit kurze Handgriffe, z. B.
+„120 Minuten Stockgare, dabei 2× Dehnen und Falten“. Ohne Angabe bei *Alle* verteilt die App sie
+gleichmäßig (bei 2 h also nach 40 und 80 Minuten, bei 3 h nach 60 und 120), mit *Alle 30* kommen
+sie im festen Abstand. Sie zählen zur Wartezeit und dürfen ebenfalls nicht in die Nachtruhe fallen.
+Beim Planen stehen sie mit Uhrzeit unter der Wartezeit, beim Backen klingelt für jeden ein
+eigener Wecker. Steht in einer Mealie-Anweisung „dabei 2x dehnen und falten“ oder „dreimal falten,
+alle 30 Minuten“, übernimmt die App das von selbst. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
 Angaben des Rezepts bleiben unangetastet.
 
 ### 4. Planen

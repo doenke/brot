@@ -29,7 +29,30 @@ internal fun stepFromMealie(s: SourceStep, last: Boolean): PlanStep {
     val range = rangeInText(s.text)?.takeIf { (lo, hi) -> wait in lo - HANDS_ON_DEFAULT..hi }
     val (min, max) = range?.let { (lo, hi) -> minOf(lo, wait) to maxOf(hi, wait) } ?: (wait to wait)
     val step = if (max - min >= 6 * 60) 30 else 15
-    return PlanStep(name, HANDS_ON_DEFAULT, Wait(waitName(s.text), min, wait, max, step))
+    val folds = foldsInText(s.text)?.takeIf { f -> Wait("", min, min, min, folds = f).foldOffsets(min).size == f.count }
+    return PlanStep(name, HANDS_ON_DEFAULT, Wait(waitName(s.text), min, wait, max, step, folds))
+}
+
+private val COUNT_WORDS = mapOf("ein" to 1, "zwei" to 2, "drei" to 3, "vier" to 4, "fünf" to 5, "sechs" to 6)
+
+/**
+ * "dabei 2x dehnen und falten", "dreimal falten", "4 × Stretch & Fold … alle 30 Minuten" → [Folds]; null if the
+ * text mentions no repeated folding.
+ */
+internal fun foldsInText(text: String): Folds? {
+    val t = text.lowercase()
+    val count = Regex("""(\d+)\s*(?:x\b|×|mal\b)|\b(ein|zwei|drei|vier|fünf|sechs)mal\b""").findAll(t)
+        .firstOrNull { m -> Regex("""falt|dehn|stretch|fold""").containsMatchIn(t.substring(m.range.first, minOf(t.length, m.range.last + 40))) }
+        ?.let { m -> m.groupValues[1].toIntOrNull() ?: COUNT_WORDS[m.groupValues[2]] }
+        ?.takeIf { it in 1..12 } ?: return null
+    val every = Regex("""(?:alle|je|im abstand von)\s*(\d+)\s*(?:minuten|min)""").find(t)?.groupValues?.get(1)?.toInt() ?: 0
+    val name = when {
+        "dehn" in t && "falt" in t -> "Dehnen und Falten"
+        "falt" in t -> "Falten"
+        "dehn" in t -> "Dehnen"
+        else -> "Stretch & Fold"
+    }
+    return Folds(count, name, every)
 }
 
 /** "2–3 Stunden", "2 bis 3 Std.", "45-60 Minuten" → minutes (lo, hi). */

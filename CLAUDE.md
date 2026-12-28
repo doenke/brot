@@ -78,12 +78,14 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   (übrige Extras bleiben erhalten). `mealie/Models.kt` – Rezept-Modelle, `extrasWithPlan`.
 - `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
-  Minuten), Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
+  Minuten; `wait.folds` = Zwischengriffe `{count, name, every (0 = gleichmäßig), active}`, `foldOffsets`),
+  Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
   `plan/PlanDraft.kt` – Editor-Formular ↔ Plan. `plan/MealieSteps.kt` – Plan aus Mealies Schrittzeiten
   (`durationSeconds` je Anweisung; ≤ 20 min Handgriff, sonst 10 min + Wartezeit, letzter Schritt ganz,
-  Spanne aus dem Text); `Recipe.usablePlan` = eigener Plan oder dieser. `plan/Schedule.kt` – Plan in der Zeit (`schedule` mit
+  Spanne und `foldsInText` aus dem Text); `Recipe.usablePlan` = eigener Plan oder dieser. `plan/Schedule.kt` – Plan in der Zeit (`schedule` mit
   `Anchor.START/END`, `touchesQuiet`, `suggestStart`, `findQuietPlan` = nächster Start ohne Nachtgriff mit
-  gierig angepassten Wartezeiten, Nachtbänder und Fenster der Übersichtsleiste).
+  gierig angepassten Wartezeiten, Nachtbänder und Fenster der Übersichtsleiste; `Slot.folds`/`activeNight`; `expandFolds` schreibt
+  Zwischengriffe für `Bake.start` als eigene Schritte aus, damit jeder einen Wecker hat).
 - `ui/` – `RecipeListScreen`, `RecipeScreen` (Plan-Übersicht `PlanSummary`), `PlanEditorScreen`
   (ab 840 dp Breite zweispaltig mit den Mealie-Anweisungen), `PlanningScreen` (`PlanningState`, dunkle
   Kopfkarte mit Übersichtsleiste, Schieberegler, Zeitleiste mit −/+ und Terminen; ab 840 dp zweispaltig),

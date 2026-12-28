@@ -18,9 +18,35 @@ data class Wait(
     val ideal: Int,
     val max: Int,
     val step: Int = 15,
+    /** Hands-on steps during the wait ("dabei 2× Dehnen und Falten"); null = none. */
+    val folds: Folds? = null,
 ) {
     val fixed get() = min == max
+
+    /**
+     * Minutes after the wait's start at which the [folds] are due, for a wait of [minutes]. Evenly spread
+     * unless [Folds.every] is set; folds that no longer fit are dropped.
+     */
+    fun foldOffsets(minutes: Int): List<Int> {
+        val f = folds ?: return emptyList()
+        if (f.count <= 0) return emptyList()
+        val gap = if (f.every > 0) f.every else maxOf(5, (minutes / (f.count + 1) + 2) / 5 * 5)
+        return (1..f.count).map { it * gap }.filter { it + f.active <= minutes }
+    }
 }
+
+/**
+ * Short hands-on steps during a wait, e.g. stretch and fold twice during the bulk fermentation.
+ * [every] = minutes between them (and before the first); 0 = spread evenly over the wait.
+ */
+@Serializable
+data class Folds(
+    val count: Int,
+    val name: String = "Dehnen und Falten",
+    val every: Int = 0,
+    /** Hands-on minutes of each; they count as part of the wait. */
+    val active: Int = 2,
+)
 
 /** One hands-on step ("Teig kneten", 15 min) and the wait that follows it (none after the last step). */
 @Serializable
@@ -54,6 +80,13 @@ data class BakePlan(
                 if (w.min < 0) add("$n: Die Wartezeit darf nicht negativ sein.")
                 if (w.min > w.ideal || w.ideal > w.max) add("$n: Die Wartezeit braucht min ≤ ideal ≤ max.")
                 if (!w.fixed && w.step <= 0) add("$n: Die Schrittweite muss größer als 0 sein.")
+                w.folds?.let { f ->
+                    if (f.count < 1) add("$n: Mindestens einmal – oder die Zwischengriffe ausschalten.")
+                    if (f.name.isBlank()) add("$n: Name der Zwischengriffe fehlt.")
+                    if (f.count >= 1 && w.foldOffsets(w.min).size < f.count) {
+                        add("$n: ${f.count}× ${f.name} passen nicht in die kürzeste Wartezeit.")
+                    }
+                }
             }
         }
     }

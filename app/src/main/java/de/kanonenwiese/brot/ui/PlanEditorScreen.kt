@@ -289,6 +289,38 @@ private fun StepEditor(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Dabei Zwischengriffe", Modifier.weight(1f))
+                    Switch(checked = draft.hasFolds, onCheckedChange = { onChange(draft.copy(hasFolds = it)) })
+                }
+                if (draft.hasFolds) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = draft.foldCount,
+                            onValueChange = { onChange(draft.copy(foldCount = it)) },
+                            label = { Text("Wie oft") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = draft.foldName,
+                            onValueChange = { onChange(draft.copy(foldName = it)) },
+                            label = { Text("Handgriff") },
+                            singleLine = true,
+                            modifier = Modifier.weight(3f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DurationField("Alle", draft.foldEvery, Modifier.weight(1f)) { onChange(draft.copy(foldEvery = it)) }
+                        DurationField("Dauer", draft.foldActive, Modifier.weight(1f)) { onChange(draft.copy(foldActive = it)) }
+                    }
+                    Text(
+                        "„Alle“ leer = gleichmäßig über die Wartezeit verteilt. Jeder Zwischengriff bekommt einen eigenen Wecker.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

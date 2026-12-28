@@ -70,7 +70,7 @@ class ScreenshotTest {
     private val plan = BakePlan(
         steps = listOf(
             PlanStep("Vorteig ansetzen", 10, Wait("Vorteig reift", 720, 900, 960, 30)),
-            PlanStep("Hauptteig kneten", 15, Wait("Stockgare", 120, 180, 240)),
+            PlanStep("Hauptteig kneten", 15, Wait("Stockgare", 120, 180, 240, folds = de.kanonenwiese.brot.plan.Folds(2))),
             PlanStep("Formen", 10, Wait("Stückgare", 60, 60, 60)),
             PlanStep("Backen", 45),
         ),

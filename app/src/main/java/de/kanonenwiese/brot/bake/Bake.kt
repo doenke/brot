@@ -1,6 +1,8 @@
 package de.kanonenwiese.brot.bake
 
+import de.kanonenwiese.brot.plan.Anchor
 import de.kanonenwiese.brot.plan.BakePlan
+import de.kanonenwiese.brot.plan.expandFolds
 import de.kanonenwiese.brot.data.QuietHours
 import de.kanonenwiese.brot.plan.Schedule
 import de.kanonenwiese.brot.plan.Slot
@@ -117,14 +119,19 @@ data class Bake(
     }
 
     companion object {
-        fun start(recipeSlug: String, recipeName: String, plan: BakePlan, waits: List<Int>, schedule: Schedule) = Bake(
-            id = UUID.randomUUID().toString(),
-            recipeSlug = recipeSlug,
-            recipeName = recipeName,
-            plan = plan,
-            waits = waits,
-            starts = schedule.slots.map { it.start.toInstant().toEpochMilli() },
-        )
+        /** A new bake from the planning view; folds during waits become steps of their own. */
+        fun start(recipeSlug: String, recipeName: String, plan: BakePlan, waits: List<Int>, schedule: Schedule): Bake {
+            val (steps, stepWaits) = expandFolds(plan, waits)
+            val placed = de.kanonenwiese.brot.plan.schedule(steps, stepWaits, schedule.start, Anchor.START, QuietHours(0, 0))
+            return Bake(
+                id = UUID.randomUUID().toString(),
+                recipeSlug = recipeSlug,
+                recipeName = recipeName,
+                plan = steps,
+                waits = stepWaits,
+                starts = placed.slots.map { it.start.toInstant().toEpochMilli() },
+            )
+        }
     }
 }
 

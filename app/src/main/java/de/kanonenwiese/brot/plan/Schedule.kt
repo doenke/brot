@@ -18,8 +18,12 @@ data class Slot(
     val waitEnd: ZonedDateTime,
     /** Chosen wait in minutes (0 without wait). */
     val wait: Int,
-    /** Some minute of the hands-on time falls into the quiet hours. */
+    /** Some minute of the hands-on time (or of a fold during the wait) falls into the quiet hours. */
     val night: Boolean,
+    /** Folds during the wait ("Dehnen und Falten"), with whether each falls into the quiet hours. */
+    val folds: List<Pair<ZonedDateTime, Boolean>> = emptyList(),
+    /** The step's own hands-on time (without the folds) touches the quiet hours. */
+    val activeNight: Boolean = night,
 )
 
 /** A plan placed in time. Needs at least one step. */
@@ -52,9 +56,54 @@ fun schedule(plan: BakePlan, waits: List<Int>, at: ZonedDateTime, anchor: Anchor
         val activeEnd = t.plusMinutes(s.active.toLong())
         val w = if (s.wait == null) 0 else waits[i]
         val waitEnd = activeEnd.plusMinutes(w.toLong())
-        Slot(i, s, t, activeEnd, waitEnd, w, touchesQuiet(t, s.active, quiet)).also { t = waitEnd }
+        val folds = foldsAt(s.wait, w, activeEnd, quiet)
+        val own = touchesQuiet(t, s.active, quiet)
+        Slot(i, s, t, activeEnd, waitEnd, w, own || folds.any { it.second }, folds, own).also { t = waitEnd }
     }
     return Schedule(slots)
+}
+
+/** The folds of a wait of [minutes] that starts at [from], each with whether it touches the quiet hours. */
+fun foldsAt(wait: Wait?, minutes: Int, from: ZonedDateTime, quiet: QuietHours): List<Pair<ZonedDateTime, Boolean>> {
+    val f = wait?.folds ?: return emptyList()
+    return wait.foldOffsets(minutes).map { o -> from.plusMinutes(o.toLong()).let { it to touchesQuiet(it, f.active, quiet) } }
+}
+
+/**
+ * The plan with the folds written out as steps of their own (for a running bake: each gets its alarm).
+ * The wait is cut at the folds; only the part after the last fold keeps the room to stretch.
+ */
+fun expandFolds(plan: BakePlan, waits: List<Int>): Pair<BakePlan, List<Int>> {
+    val steps = mutableListOf<PlanStep>()
+    val out = mutableListOf<Int>()
+    plan.steps.forEachIndexed { i, s ->
+        val w = s.wait
+        val offsets = w?.foldOffsets(waits[i]).orEmpty()
+        if (w == null || offsets.isEmpty()) {
+            steps += s
+            out += waits[i]
+            return@forEachIndexed
+        }
+        val f = w.folds!!
+        fun fixed(m: Int) = Wait(w.name, m, m, m, w.step)
+        steps += s.copy(wait = fixed(offsets[0]))
+        out += offsets[0]
+        offsets.forEachIndexed { k, o ->
+            val next = offsets.getOrNull(k + 1)
+            if (next != null) {
+                val m = next - o - f.active
+                steps += PlanStep(f.name, f.active, fixed(m))
+                out += m
+            } else {
+                val rest = waits[i] - o - f.active
+                val min = minOf(rest, maxOf(0, w.min - o - f.active))
+                val max = maxOf(rest, w.max - o - f.active)
+                steps += PlanStep(f.name, f.active, Wait(w.name, min, rest.coerceIn(min, max), max, w.step))
+                out += rest
+            }
+        }
+    }
+    return BakePlan(plan.version, steps) to out
 }
 
 /** True if any minute of a hands-on time of [minutes] starting at [start] lies in the quiet hours. */
@@ -124,7 +173,10 @@ private fun fitWaits(plan: BakePlan, waits: List<Int>, start: ZonedDateTime, qui
         val activeEnd = t.plusMinutes(s.active.toLong())
         val next = plan.steps.getOrNull(i + 1) ?: return out
         val candidates = s.wait?.let { waitChoices(it, waits[i]) } ?: listOf(0)
-        val pick = candidates.firstOrNull { !touchesQuiet(activeEnd.plusMinutes(it.toLong()), next.active, quiet) } ?: return null
+        val pick = candidates.firstOrNull { c ->
+            !touchesQuiet(activeEnd.plusMinutes(c.toLong()), next.active, quiet) &&
+                foldsAt(s.wait, c, activeEnd, quiet).none { it.second }
+        } ?: return null
         out[i] = pick
         t = activeEnd.plusMinutes(pick.toLong())
     }

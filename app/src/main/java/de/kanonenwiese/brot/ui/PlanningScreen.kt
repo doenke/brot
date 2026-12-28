@@ -387,9 +387,15 @@ internal fun OverviewBar(schedule: Schedule, quiet: QuietHours, events: List<Cal
                 val a0 = frac(s.start) * w
                 val aw = maxOf(frac(s.activeEnd) * w - a0, 5 * dp)
                 drawRoundRect(
-                    if (s.night) Header.ActiveNight else Header.Finish,
+                    if (s.activeNight) Header.ActiveNight else Header.Finish,
                     Offset(a0, 8 * dp), Size(aw, 36 * dp), CornerRadius(4 * dp),
                 )
+                s.folds.forEach { (t, night) ->
+                    drawRoundRect(
+                        if (night) Header.ActiveNight else Header.Finish,
+                        Offset(frac(t) * w - 1.5f * dp, 14 * dp), Size(3 * dp, 24 * dp), CornerRadius(1.5f * dp),
+                    )
+                }
             }
         }
         val ticks = buildList {
@@ -485,10 +491,10 @@ private fun TimeColumn(t: ZonedDateTime, color: Color, top: androidx.compose.ui.
 @Composable
 private fun TimelineItem(slot: Slot, clashes: List<CalendarEvent>, during: List<CalendarEvent>, onNudge: (Int, Boolean) -> Unit) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TimeColumn(slot.start, if (slot.night) NightRed else BrotColors.Dark, top = 14.dp)
+        TimeColumn(slot.start, if (slot.activeNight) NightRed else BrotColors.Dark, top = 14.dp)
         Column(Modifier.width(14.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(2.dp).height(18.dp).background(TimelineLine))
-            Box(Modifier.size(14.dp).clip(CircleShape).background(if (slot.night) Color(0xFFC2412D) else BrotColors.Crust))
+            Box(Modifier.size(14.dp).clip(CircleShape).background(if (slot.activeNight) Color(0xFFC2412D) else BrotColors.Crust))
             Box(Modifier.width(2.dp).weight(1f).background(TimelineLine))
         }
         Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -502,7 +508,7 @@ private fun TimelineItem(slot: Slot, clashes: List<CalendarEvent>, during: List<
                         Text(slot.step.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text("${formatDuration(slot.step.active)} aktiv", fontSize = 12.sp, color = BrotColors.Muted)
                     }
-                    if (slot.night) {
+                    if (slot.activeNight) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Moon, null, Modifier.size(14.dp), tint = NightRed)
                             Text("Fällt in die Nachtruhe", color = NightRed, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -517,6 +523,25 @@ private fun TimelineItem(slot: Slot, clashes: List<CalendarEvent>, during: List<
                 }
             }
             slot.step.wait?.let { WaitRow(it, slot.wait) { longer -> onNudge(slot.index, longer) } }
+            slot.step.wait?.folds?.let { f ->
+                slot.folds.forEach { (t, night) ->
+                    Row(
+                        Modifier.padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (night) NightRed else BrotColors.Crust))
+                        Text(
+                            "${clockOf(t)} ${f.name}",
+                            Modifier.weight(1f),
+                            fontSize = 13.sp,
+                            color = if (night) NightRed else BrotColors.Dark,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        if (night) Icon(Moon, "in der Nachtruhe", Modifier.size(14.dp), tint = NightRed)
+                    }
+                }
+            }
             during.forEach { EventRow(it, slot.start.zone) }
         }
     }
