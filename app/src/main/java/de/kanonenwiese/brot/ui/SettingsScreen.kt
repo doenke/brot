@@ -113,6 +113,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
                 CalendarCard(s.calendars) { scope.launch { repo.setCalendars(it) } }
+                ClaudeCard(hasKey = s.anthropicKey.isNotEmpty()) { scope.launch { repo.setAnthropicKey(it) } }
                 Text(
                     "Brot-Timer ${BuildConfig.VERSION_NAME}",
                     Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -268,6 +269,39 @@ private fun AlarmCard(preAlarm: Int, onChange: (Int) -> Unit) {
             }
         }
         OutlinedButton(onClick = { context.startActivity(Alarms.channelSettings(context)) }) { Text("Ton und Vibration") }
+    }
+}
+
+@Composable
+private fun ClaudeCard(hasKey: Boolean, onChange: (String) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    SettingsCard("Claude (freiwillig)") {
+        Text(
+            "Mit einem eigenen Anthropic-API-Schlüssel schlägt Claude beim Anlegen eines Backplans die Schritte vor – " +
+                "mit Wartezeiten, Spannen und Zwischengriffen aus dem Rezepttext. Dafür gehen Name, Zutaten und Anleitung " +
+                "des Rezepts an Anthropic; sonst nichts. Kosten trägt dein Anthropic-Konto, meist wenige Cent je Plan.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Schlüssel bekommst du unter platform.claude.com → API Keys. Er liegt verschlüsselt auf diesem Gerät.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            label = { Text(if (hasKey) "Neuer Schlüssel (hinterlegt)" else "API-Schlüssel") },
+            placeholder = { Text("sk-ant-…") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { onChange(input); input = "" }, enabled = input.isNotBlank()) { Text("Speichern") }
+            if (hasKey) OutlinedButton(onClick = { onChange("") }) { Text("Entfernen") }
+        }
     }
 }
 

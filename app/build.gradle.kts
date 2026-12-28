@@ -81,6 +81,7 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.anthropic.java)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     // Screenshot checks without an emulator: Robolectric renders Compose on the JVM (see ScreenshotTest).

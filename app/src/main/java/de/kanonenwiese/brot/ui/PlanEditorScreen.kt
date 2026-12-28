@@ -35,6 +35,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.size
+import de.kanonenwiese.brot.ai.ClaudeException
+import de.kanonenwiese.brot.ai.ClaudePlanner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +70,39 @@ fun PlanEditorScreen(slug: String, onDone: () -> Unit) {
     var saveError by remember { mutableStateOf<String?>(null) }
     var confirmLeave by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val settings by app().settings.settings.collectAsState(initial = null)
+    val claudeKey = settings?.anthropicKey.orEmpty()
+    var askClaude by remember { mutableStateOf(false) }
+    var asked by remember { mutableStateOf(false) }
+    var claudeBusy by remember { mutableStateOf(false) }
+    var claudeError by remember { mutableStateOf<String?>(null) }
+
+    fun runClaude() {
+        val r = recipe ?: return
+        claudeBusy = true
+        claudeError = null
+        scope.launch {
+            try {
+                val plan = ClaudePlanner.plan(claudeKey, r)
+                drafts.clear()
+                drafts.addAll(PlanDraft.from(plan))
+                problems = plan.problems()
+            } catch (e: ClaudeException) {
+                claudeError = e.message
+            } finally {
+                claudeBusy = false
+            }
+        }
+    }
+
+    // New plan and a key stored: offer Claude once.
+    LaunchedEffect(recipe, claudeKey) {
+        val r = recipe ?: return@LaunchedEffect
+        if (!asked && r.plan == null && claudeKey.isNotEmpty()) {
+            asked = true
+            askClaude = true
+        }
+    }
 
     // Always edit the current state from Mealie, not a cached copy.
     LaunchedEffect(slug) {
@@ -131,18 +168,32 @@ fun PlanEditorScreen(slug: String, onDone: () -> Unit) {
             if (maxWidth >= 840.dp) {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1.2f)) {
-                        StepList(drafts, r, problems, saveError, showInstructions = false, onDelete = { confirmDelete = true })
+                        StepList(drafts, r, problems, saveError, showInstructions = false, onDelete = { confirmDelete = true }, claude = if (claudeKey.isEmpty()) null else ClaudeState(claudeBusy, claudeError, ::runClaude))
                     }
                     Column(
                         Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
                     ) { InstructionsCard(r) }
                 }
             } else {
-                StepList(drafts, r, problems, saveError, showInstructions = true, onDelete = { confirmDelete = true })
+                StepList(drafts, r, problems, saveError, showInstructions = true, onDelete = { confirmDelete = true }, claude = if (claudeKey.isEmpty()) null else ClaudeState(claudeBusy, claudeError, ::runClaude))
             }
         }
     }
 
+    if (askClaude) {
+        AlertDialog(
+            onDismissRequest = { askClaude = false },
+            title = { Text("Backplan mit Claude erstellen?") },
+            text = {
+                Text(
+                    "Claude liest Zutaten und Anleitung von „${recipe?.name}“ und schlägt einen Plan vor – mit Wartezeiten, " +
+                        "Spannen und Zwischengriffen. Du prüfst ihn hier, bevor du speicherst. Dafür geht der Rezepttext an Anthropic.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { askClaude = false; runClaude() }) { Text("Mit Claude erstellen") } },
+            dismissButton = { TextButton(onClick = { askClaude = false }) { Text("Selbst anlegen") } },
+        )
+    }
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
@@ -178,6 +229,9 @@ fun PlanEditorScreen(slug: String, onDone: () -> Unit) {
     }
 }
 
+/** Claude suggestion state for the editor (null in [StepList] = no key stored). */
+internal data class ClaudeState(val busy: Boolean, val error: String?, val onRun: () -> Unit)
+
 @Composable
 internal fun StepList(
     drafts: MutableList<StepDraft>,
@@ -186,9 +240,30 @@ internal fun StepList(
     saveError: String?,
     showInstructions: Boolean,
     onDelete: () -> Unit,
+    claude: ClaudeState? = null,
 ) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (showInstructions) item { InstructionsCard(recipe, collapsible = true) }
+        claude?.let { c ->
+            item {
+                BrotCard {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (c.busy) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text("Claude liest das Rezept …", Modifier.weight(1f))
+                        } else {
+                            Text(
+                                if (drafts.isEmpty()) "Plan von Claude vorschlagen lassen" else "Neuer Vorschlag ersetzt die Schritte unten",
+                                Modifier.weight(1f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(onClick = c.onRun) { Text("Mit Claude") }
+                        }
+                    }
+                    c.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
         if (problems.isNotEmpty() || saveError != null) {
             item {
                 BrotCard {

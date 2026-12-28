@@ -45,8 +45,11 @@ kein Konto, kein Tracking, keine Werbung.
   im Browser.
 - **Sauerteig-Erinnerung** – alle x Tage ab einem Startdatum, für mehrere Sauerteige
   nebeneinander, mit „Aufgefrischt“ direkt in der Benachrichtigung.
+- **Backplan per Claude** *(freiwillig)* – mit eigenem Anthropic-Schlüssel schlägt Claude beim
+  Anlegen eines Plans die Schritte aus dem Rezepttext vor; du prüfst und speicherst.
 - **Für sich bleiben** – kein Server, kein Konto, kein Tracking. Die App spricht nur mit deinem
-  Mealie; dein API-Token liegt verschlüsselt auf dem Gerät.
+  Mealie (und, nur wenn du einen Schlüssel hinterlegst, mit Claude); Token und Schlüssel liegen
+  verschlüsselt auf dem Gerät.
 
 ## Für wen ist das?
 
@@ -103,6 +106,15 @@ Beim Planen stehen sie mit Uhrzeit unter der Wartezeit, beim Backen klingelt fü
 eigener Wecker. Steht in einer Mealie-Anweisung „dabei 2x dehnen und falten“ oder „dreimal falten,
 alle 30 Minuten“, übernimmt die App das von selbst. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
 Angaben des Rezepts bleiben unangetastet.
+
+**Mit Claude** *(freiwillig)*: Hinterlegst du in den Einstellungen unter *Claude* einen eigenen
+Anthropic-API-Schlüssel (platform.claude.com → API Keys), fragt die App beim ersten Öffnen eines
+Rezepts ohne Plan: *Backplan mit Claude erstellen?* Claude liest Name, Zutaten und Anleitung und
+schlägt Handgriffe, Wartezeiten mit Spanne und Zwischengriffe vor (Modell Claude Opus 5.6). Der
+Vorschlag landet im Editor, ist noch nicht gespeichert und lässt sich frei ändern; *Mit Claude*
+oben im Editor holt jederzeit einen neuen. Dabei geht nur der Rezepttext an Anthropic, die Kosten
+(meist wenige Cent je Plan) laufen über dein Anthropic-Konto. Ohne Schlüssel bleibt alles wie
+gehabt.
 
 ### 4. Planen
 

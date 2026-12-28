@@ -15,7 +15,8 @@ in GitHub-Releases und auf der Projektseite https://brot.kanonenwiese.de, instal
   Tablet im Querformat mitdenken (`ContentColumn`, max. 720 dp).
 - Design: Kruste #B8612A, dunkel #2B2118, Grund #FBF8F3, Bricolage Grotesque + Inter (`ui/theme/Theme.kt`,
   Schriften in `res/font`). Entwurf der Planungsansicht: Artifact „Brot-Timer Planungsansicht“.
-- Nichts von fremden Servern laden außer dem Mealie des Benutzers.
+- Nichts von fremden Servern laden außer dem Mealie des Benutzers – einzige Ausnahme (vom Nutzer gewollt): die
+  Claude-API, nur wenn ein eigener Anthropic-Schlüssel hinterlegt ist, und nur mit dem Rezepttext.
 
 ## Bauen und prüfen
 
@@ -72,9 +73,14 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   = einmal am Tag wieder, solange fällig, `fed` startet den Rhythmus ab heute neu, `snooze`), `StarterStore`
   (`files/starters.json`). `alarm/StarterAlarms.kt` – Kanal „Sauerteig“, `StarterReceiver`
   (Aufgefrischt/In 1 h), Extra `starter` öffnet `StarterRoute`. UI: `ui/StarterScreen.kt` (`StarterTile` auf der Startseite).
+- `ai/ClaudePlanner.kt` – Planvorschlag per offiziellem Java-SDK (`com.anthropic:anthropic-java`, OkHttp),
+  Modell `claude-opus-5-6`, Effort `medium`, Structured Outputs (flaches Schema in `ai/PlanPrompt.kt`, dort auch
+  Prompt, Rezepttext und `parse`), Server-Fallbacks (`fallbacks: "default"`, Beta-Header), deutsche Fehler
+  (`ClaudeException`). Schlüssel in `Settings.anthropicKey` (SecretBox). Editor fragt bei neuem Plan einmal nach.
+  `ClaudePlannerTest` prüft Anfrage und Antwort gegen einen lokalen Fake-Server. R8: `-dontwarn com.google.auto.value.*`.
 - `data/Calendars.kt` – Gerätekalender über CalendarContract (nur lesen, `READ_CALENDAR`), Termine über
   `Instances` (Wiederholungen aufgelöst).
-- `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`, Kalender-IDs), Token über
+- `data/Settings.kt` – DataStore (Mealie-Adresse, Brot-Tag, Nachtruhe `QuietHours`, Kalender-IDs, Vorwarnung, Anthropic-Schlüssel), Token und Schlüssel über
   `data/SecretBox.kt` (Android-Keystore, AES-GCM; `secrets.preferences_pb` ist vom Backup ausgenommen).
 - `mealie/MealieClient.kt` – REST mit `HttpURLConnection` + kotlinx.serialization, nur https,
   deutsche Fehlermeldungen (`MealieException`). Brotrezepte = Tag **oder** Kategorie (Name oder Slug,
