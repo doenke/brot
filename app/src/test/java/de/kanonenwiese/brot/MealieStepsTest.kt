@@ -30,7 +30,7 @@ class MealieStepsTest {
             ),
         )!!
         assertEquals(
-            PlanStep("Roggenmehl, Wasser und Anstellgut …", 10, Wait("Reifezeit", 720, 890, 960)),
+            PlanStep("Roggenmehl, Wasser und Anstellgut verrühren und 12–16 Stunden reifen lassen", 10, Wait("Reifezeit", 720, 890, 960)),
             plan.steps[0],
         )
         assertEquals(PlanStep("Hauptteig", 8), plan.steps[1])

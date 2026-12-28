@@ -49,10 +49,9 @@ object PlanDraft {
     fun fromInstructions(instructions: List<SourceStep>): List<StepDraft> =
         from(BakePlan(steps = instructions.mapIndexed { i, s -> stepFromMealie(s, last = i == instructions.lastIndex) }))
 
-    internal fun shortName(text: String): String {
-        val first = text.trim().split(Regex("""(?<=[.!?])\s|\n""")).firstOrNull().orEmpty().trim().trimEnd('.')
-        return if (first.length <= 40) first else first.take(40).substringBeforeLast(' ') + " …"
-    }
+    /** The first sentence of an instruction as the step's name, in full (no length limit). */
+    internal fun shortName(text: String): String =
+        text.trim().split(Regex("""(?<=[.!?])\s|\n""")).firstOrNull().orEmpty().trim().trimEnd('.')
 
     /** The plan, or the German problems that prevent saving. */
     fun toPlan(drafts: List<StepDraft>): Pair<BakePlan?, List<String>> {

@@ -108,6 +108,9 @@ class PlanDraftTest {
         )
         assertEquals("Mehl, Wasser und Anstellgut verrühren", drafts[0].name)
         assertEquals("Kneten", drafts[1].name)
-        assertEquals("Alle Zutaten in eine große Schüssel …", de.kanonenwiese.brot.plan.PlanDraft.shortName("Alle Zutaten in eine große Schüssel geben und gut mischen"))
+        assertEquals(
+            "Alle Zutaten in eine große Schüssel geben und gut mischen",
+            de.kanonenwiese.brot.plan.PlanDraft.shortName("Alle Zutaten in eine große Schüssel geben und gut mischen. Dann ruhen lassen."),
+        )
     }
 }
