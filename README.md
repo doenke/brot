@@ -172,7 +172,9 @@ Fortschrittsbalken und den Rahmen des Rezepts (*frühestens … · spätestens �
   in der Küche.
 - Jeder Backvorgang hat **genau eine Benachrichtigung**: Sie zeigt den Countdown, wird kurz vor dem
   Handgriff zur Vorwarnung, dann zum Wecker und nach *Erledigt* oder *+15 min* wieder zum Countdown.
-  Daneben gibt es nichts zu stapeln.
+  Daneben gibt es nichts zu stapeln. Laufen mehrere Brote oder meldet sich ein Sauerteig, fasst
+  Android die Benachrichtigungen zusammen – oben steht dann immer die, bei der als Nächstes etwas
+  zu tun ist, die übrigen folgen nach Uhrzeit sortiert.
 - Oben im Handy steht solange diese **laufende Benachrichtigung** mit Countdown: „Stockgare ·
   Roggenmischbrot – noch 1:12 – Danach: Formen um 14:30“ (ab Android 16 auch als Live-Anzeige
   in der Statusleiste).

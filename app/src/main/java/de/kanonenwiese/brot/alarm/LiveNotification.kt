@@ -32,7 +32,7 @@ internal fun liveState(bake: Bake, now: Long): LiveState? {
  * ("Stockgare · noch 1:12 · danach Formen um 14:30"), so the app need not be opened.
  */
 object LiveNotification {
-    private const val CHANNEL = "laufend"
+    const val CHANNEL = "laufend"
 
     fun createChannel(context: Context) {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -47,6 +47,7 @@ object LiveNotification {
 
     fun update(context: Context, bake: Bake, now: Long = System.currentTimeMillis()) {
         de.kanonenwiese.brot.widget.BrotWidget.update(context)
+        NotificationGroup.update(context)
         val state = liveState(bake, now)
         if (state == null) {
             cancel(context, bake.id)
@@ -68,6 +69,8 @@ object LiveNotification {
             .setUsesChronometer(true)
             .setChronometerCountDown(state.countDown)
             .setContentIntent(Alarms.openIntent(context, bake.id))
+            .setGroup(NotificationGroup.GROUP)
+            .setSortKey(sortKey(state.`when`))
             // Shown as a "live update" in the status bar where the system supports it (Android 16+).
             .setRequestPromotedOngoing(true)
             .build()
@@ -78,5 +81,6 @@ object LiveNotification {
     fun cancel(context: Context, bakeId: String) {
         NotificationManagerCompat.from(context).cancel(id(bakeId))
         de.kanonenwiese.brot.widget.BrotWidget.update(context)
+        NotificationGroup.update(context)
     }
 }

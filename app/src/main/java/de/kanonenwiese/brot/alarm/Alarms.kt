@@ -103,6 +103,7 @@ object Alarms {
         app.bakes.update(id) { null }
         NotificationManagerCompat.from(app).cancel(notificationId(id))
         de.kanonenwiese.brot.widget.BrotWidget.update(app)
+        NotificationGroup.update(app)
     }
 
     /** Sets the alarms of all running bakes again (after a restart, a time change or new settings). */
@@ -181,7 +182,8 @@ object Alarms {
     /** Rings: step [step] is due now (or the bread is done when step == size). */
     fun ring(context: Context, bake: Bake, step: Int) {
         if (!canNotify(context)) return
-        val b = NotificationCompat.Builder(context, CHANNEL_ALARM)
+        // Ringing: sorted to the very front of the bundle.
+        val b = NotificationGroup.join(NotificationCompat.Builder(context, CHANNEL_ALARM), 0)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -222,13 +224,14 @@ object Alarms {
         // Replaces the bake's one notification (the countdown) until a button is pressed.
         RingService.alarm(context, notificationId(bake.id), b, content)
         de.kanonenwiese.brot.widget.BrotWidget.update(context)
+        NotificationGroup.update(context)
     }
 
     /** "In 10 min: Dehnen und Falten" – shortly before a hands-on step; the alarm replaces it. */
     fun preWarn(context: Context, bake: Bake, step: Int, now: Long = System.currentTimeMillis()) {
         if (!canNotify(context) || step >= bake.size || bake.done > step) return
         val minutes = ((bake.starts[step] - now + 30_000) / 60_000).coerceAtLeast(1)
-        val n = NotificationCompat.Builder(context, CHANNEL_PRE)
+        val n = NotificationGroup.join(NotificationCompat.Builder(context, CHANNEL_PRE), bake.starts[step])
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("In $minutes min: ${bake.plan.steps[step].name}")
             .setContentText("${bake.recipeName} · um ${clock(bake.starts[step])}")

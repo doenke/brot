@@ -82,6 +82,9 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   Lautstärke, Samsung-Hinweis) + Probealarm (`ACTION_TEST`). `alarm/LiveNotification.kt` – laufende Benachrichtigung
   je Backvorgang mit Chronometer-Countdown (`liveState`, Kanal „laufend“, `setRequestPromotedOngoing`), aktualisiert in
   `Alarms.schedule`/`ring`.
+  `alarm/NotificationGroup.kt` – alle Benachrichtigungen in einer Gruppe, `sortKey` = Zeit des nächsten Ereignisses
+  (Wecker 0), Zusammenfassung zeigt das Dringendste aus `groupEntries` (reines Kotlin, `NotificationGroupTest`); `update`
+  läuft überall dort, wo auch `BrotWidget.update` läuft.
   `alarm/AlarmReceiver.kt` – Wecker + Knöpfe; `RescheduleReceiver` nach Neustart,
   Zeit-/Zonenwechsel, Update.
 - `starter/Starter.kt` – Sauerteig-Erinnerung (Rhythmus `startDay` + `every` Tage um `time`, `due`, `nextAlarm`

@@ -89,6 +89,7 @@ object StarterAlarms {
         NotificationManagerCompat.from(app).cancel(notificationId(id))
         NotificationManagerCompat.from(app).cancel(fridgeNotificationId(id))
         de.kanonenwiese.brot.widget.BrotWidget.update(app)
+        NotificationGroup.update(app)
     }
 
     fun rescheduleAll(app: BrotApp) = app.starters.starters.value.forEach { schedule(app, it) }
@@ -103,6 +104,7 @@ object StarterAlarms {
         am.cancel(fridge)
         starter.nextFridgeAlarm(now)?.let { exact(am, it, fridge) }
         de.kanonenwiese.brot.widget.BrotWidget.update(context)
+        NotificationGroup.update(context)
     }
 
     private fun exact(am: AlarmManager, time: Long, pi: PendingIntent) {
@@ -149,7 +151,7 @@ object StarterAlarms {
         } else {
             "Er ist ${formatHours(starter.fridgeMin)} in der Gärbox. Spätestens um ${clock(by)} in den Kühlschrank."
         }
-        val b = NotificationCompat.Builder(context, CHANNEL)
+        val b = NotificationGroup.join(NotificationCompat.Builder(context, CHANNEL), now)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -174,7 +176,7 @@ object StarterAlarms {
 
     fun remind(context: Context, starter: Starter) {
         if (!allowed(context)) return
-        val b = NotificationCompat.Builder(context, CHANNEL)
+        val b = NotificationGroup.join(NotificationCompat.Builder(context, CHANNEL), starter.due(zone).toInstant().toEpochMilli())
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
