@@ -181,7 +181,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
     fun bakePhone() = shoot("backen-handy") {
         Scaffold(topBar = { BrotTopBar("Roggenmischbrot", onBack = {}) }) { p ->
-            BakeContent(Modifier.padding(p), bake, QuietHours(), at(11, 9, 30).toInstant().toEpochMilli(), {}, {}, {})
+            BakeContent(Modifier.padding(p), bake, QuietHours(), at(11, 9, 30).toInstant().toEpochMilli(), {}, {}, {}, recipeUrl = "https://mealie.example/g/home/r/roggenmischbrot")
         }
     }
 

@@ -1,5 +1,7 @@
 package de.kanonenwiese.brot.ui
 
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalUriHandler
 import de.kanonenwiese.brot.bake.learnFrom
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.OutlinedTextField
@@ -134,6 +136,8 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
         onDispose { view.keepScreenOn = false }
     }
 
+    val slug = bake?.recipeSlug
+    val recipeUrl by produceState<String?>(null, slug) { value = slug?.let { a.mealie.recipePage(it) } }
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         BrotTopBar(bake?.recipeName ?: "Backvorgang", onBack = onBack, actions = {
             if (bake != null && !bake.finished) {
@@ -162,6 +166,7 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
             onNow = { i -> act({ b -> "${b.plan.steps[i].name} jetzt – der Rest rückt nach" }) { Alarms.bringForward(a, id, i) } },
             onRemove = { if (bake.finished) scope.launch { Alarms.remove(a, id); onBack() } else confirmCancel = true },
             review = { ReviewSection(bake) },
+            recipeUrl = recipeUrl,
         )
     }
     if (confirmCancel) {
@@ -204,6 +209,7 @@ internal fun BakeContent(
     onWait: (step: Int, minutes: Int) -> Unit = { _, _ -> },
     onNow: (Int) -> Unit = {},
     review: @Composable () -> Unit = {},
+    recipeUrl: String? = null,
 ) {
     ContentColumn(modifier) {
         Column(
@@ -214,6 +220,17 @@ internal fun BakeContent(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BrotColors.Dark).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                recipeUrl?.let { url ->
+                    val uri = LocalUriHandler.current
+                    Text(
+                        "Rezept in Mealie öffnen ↗",
+                        color = Color(0xFFF2B583),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier.clickable { runCatching { uri.openUri(url) } }.padding(vertical = 4.dp),
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (bake.finished) "Brot fertig seit" else "Brot fertig", color = Color(0xFFCDBBA8), fontSize = 12.sp)
                     val end = at(bake.end)

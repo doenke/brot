@@ -104,7 +104,8 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   deutsche Fehlermeldungen (`MealieException`). Brotrezepte = Tag **oder** Kategorie (Name oder Slug,
   Standard „Brot“; erst über `/api/organizers/tags|categories` in IDs aufgelöst, dann zwei Abfragen, vereinigt). `savePlan` liest das Rezept frisch und schickt `PATCH /api/recipes/{slug}` mit allen Extras
   (übrige Extras bleiben erhalten). `mealie/Models.kt` – Rezept-Modelle, `extrasWithPlan`.
-- `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder.
+- `data/MealieRepository.kt` – Mealie mit aktuellen Einstellungen, Cache für Liste, Rezepte, Bilder; `recipePage(slug)` = Link
+  `/g/{groupSlug}/r/{slug}` (Gruppe aus `/api/users/self`, ohne Gruppe `/recipe/{slug}`), oben in `BakeScreen`.
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
   Minuten; `ingredients` je Schritt = Zutatenzeilen aus Mealie (aus `ingredientReferences`, Editor-Chips, Claude);
   `wait.folds` = Zwischengriffe `{count, name, every (0 = gleichmäßig), active}`, `foldOffsets`),

@@ -165,6 +165,7 @@ Fortschrittsbalken und den Rahmen des Rezepts (*frühestens … · spätestens �
   Vor dem ersten Schritt heißt der Knopf *Jetzt anfangen* und zieht den ganzen Plan nach vorn.
 - **Rückgängig**: Nach jedem Tipp (Erledigt, +15 min, −/+, Schon so weit) kann man ihn unten
   für einen Moment zurücknehmen.
+- Ganz oben führt **Rezept in Mealie öffnen** zur Rezeptseite in Mealie (Zutaten, Fotos, Notizen).
 - Der Bildschirm bleibt an, solange der Backvorgang offen ist. Das ist praktisch fürs Tablet
   in der Küche.
 - Oben im Handy steht solange eine **laufende Benachrichtigung** mit Countdown: „Stockgare ·

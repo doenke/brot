@@ -28,6 +28,18 @@ class MealieRepository(private val settings: SettingsRepository) {
 
     fun cachedRecipe(slug: String): Recipe? = recipes[slug]
 
+    @Volatile private var group: Pair<String, String?>? = null
+
+    /** Link to the recipe in Mealie; null without Mealie or while it cannot be reached (the group is asked once). */
+    suspend fun recipePage(slug: String): String? {
+        val s = settings.settings.first()
+        if (!s.mealieConfigured) return null
+        val c = MealieClient(s.mealieUrl, s.mealieToken)
+        val g = group?.takeIf { it.first == s.mealieUrl }
+            ?: (s.mealieUrl to (runCatching { c.self() }.getOrNull() ?: return null).groupSlug).also { group = it }
+        return c.recipePage(slug, g.second)
+    }
+
     suspend fun recipe(slug: String): Recipe = client().first.recipe(slug).also { recipes[slug] = it }
 
     suspend fun savePlan(slug: String, plan: BakePlan?): Recipe = client().first.savePlan(slug, plan).also { recipes[slug] = it }

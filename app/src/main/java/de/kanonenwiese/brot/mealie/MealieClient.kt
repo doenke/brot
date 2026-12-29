@@ -19,7 +19,13 @@ import javax.net.ssl.SSLException
 class MealieException(message: String) : Exception(message)
 
 @Serializable
-data class MealieUser(val fullName: String? = null, val username: String? = null, val email: String? = null) {
+data class MealieUser(
+    val fullName: String? = null,
+    val username: String? = null,
+    val email: String? = null,
+    /** Newer Mealie versions: recipe pages are under /g/{groupSlug}/r/{slug}. */
+    val groupSlug: String? = null,
+) {
     val displayName get() = fullName ?: username ?: email ?: "Unbekannt"
 }
 
@@ -31,6 +37,10 @@ class MealieClient(baseUrl: String, private val token: String) {
         val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
         private const val PER_PAGE = 100
     }
+
+    /** Address of the recipe's page in Mealie (in the browser). */
+    fun recipePage(slug: String, groupSlug: String?): String =
+        if (groupSlug.isNullOrBlank()) "$base/recipe/${enc(slug)}" else "$base/g/${enc(groupSlug)}/r/${enc(slug)}"
 
     suspend fun self(): MealieUser = json.decodeFromString(request("GET", "/api/users/self"))
 
