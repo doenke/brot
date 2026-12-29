@@ -75,6 +75,9 @@ class ClaudePlannerTest {
         val schemaSteps = format["schema"]!!.jsonObject["properties"]!!.jsonObject["steps"]!!.jsonObject
         assertEquals(12, schemaSteps["items"]!!.jsonObject["required"]!!.jsonArray.size)
         assertTrue("Landbrot" in body["messages"].toString())
+        // The prompt asks for 45–60 minutes of preheating, inserting a step if the recipe has none.
+        val system = body["system"].toString()
+        assertTrue("Ofen vorheizen" in system && "45 to 60 minutes" in system)
     }
 
     @Test fun wrongKeyGivesGermanMessage() = withServer(401, """{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}""") { url, _ ->

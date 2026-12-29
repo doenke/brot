@@ -31,7 +31,17 @@ object PlanPrompt {
 
         Merge recipe instructions that the baker does in one go into one step, and split an instruction that contains
         a long wait. The last step has no wait. Only describe what the recipe says; do not invent extra steps such as
-        feeding the starter days before unless the recipe asks for it.
+        feeding the starter days before unless the recipe asks for it. The one exception is preheating, below.
+
+        Preheating: the oven (often with a baking stone or Dutch oven) needs 45 to 60 minutes to heat up, so the
+        plan must contain a hands-on step "Ofen vorheizen" (active 2) whose wait ends exactly when baking begins:
+        waitName "Ofen heizt vor" (or the name of the proof that is still running, e.g. "Stückgare"), waitMin 45,
+        waitIdeal 50, waitMax 60, waitStep 5. If the recipe mentions preheating, use that step and fix its wait to
+        these limits; if it does not, insert the step yourself. Place it inside the last wait before baking (usually
+        the final proof) and shorten that wait by the step's active time and its wait, so the total proofing time
+        stays as the recipe says; only widen limits where the recipe allows it. If the last wait is shorter than
+        45 minutes, put "Ofen vorheizen" earlier (e.g. before shaping) so that it still starts 45 to 60 minutes
+        before baking.
     """.trimIndent()
 
     private val int = mapOf("type" to "integer")

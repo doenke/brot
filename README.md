@@ -121,7 +121,9 @@ verknüpft, übernimmt die App das von selbst; Claude ordnet sie beim Vorschlag 
 **Mit Claude** *(freiwillig)*: Hinterlegst du in den Einstellungen unter *Claude* einen eigenen
 Anthropic-API-Schlüssel (platform.claude.com → API Keys), fragt die App beim ersten Öffnen eines
 Rezepts ohne Plan: *Backplan mit Claude erstellen?* Claude liest Name, Zutaten und Anleitung und
-schlägt Handgriffe, Wartezeiten mit Spanne und Zwischengriffe vor (Modell Claude Opus 5.6). Der
+schlägt Handgriffe, Wartezeiten mit Spanne und Zwischengriffe vor (Modell Claude Opus 5.6). Dabei
+achtet Claude darauf, dass der Ofen 45 bis 60 Minuten vor dem Backen vorheizt, und fügt den Schritt
+*Ofen vorheizen* ein, wenn das Rezept ihn nicht nennt. Der
 Vorschlag landet im Editor, ist noch nicht gespeichert und lässt sich frei ändern; *Mit Claude*
 oben im Editor holt jederzeit einen neuen. Dabei geht nur der Rezepttext an Anthropic, die Kosten
 (meist wenige Cent je Plan) laufen über dein Anthropic-Konto. Ohne Schlüssel bleibt alles wie
