@@ -69,7 +69,9 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   Fragment); `origin`/`shareId` hält denselben Backvorgang auf mehreren Handys zusammen (erneutes Teilen
   aktualisiert). Seite für den Browser: `web/teilen/index.html` (ohne Nachladen).
 - `alarm/Alarms.kt` – `setAlarmClock` (USE_EXACT_ALARM ab 33, SCHEDULE_EXACT_ALARM bis 32), Kanäle
-  „Handgriffe“ (Weckton, `FLAG_INSISTENT`), „Vorwarnung“ (`ACTION_PRE`, Einstellung `preAlarm`) und „Stand“ (leise Bestätigung), Aktionen `start/done/snooze/remove`
+  „Handgriffe“ (Weckton, `FLAG_INSISTENT`), „Vorwarnung“ (`ACTION_PRE`, Einstellung `preAlarm`); **eine Benachrichtigung je Backvorgang**
+  (`notificationId(bake.id)`: Countdown aus `LiveNotification`, Vorwarnung und Wecker ersetzen sich gegenseitig, nach
+  Knopf wieder Countdown über `schedule`; Kanal „Stand“ entfernt), Aktionen `start/done/snooze/remove`
   für App und Benachrichtigung. `alarm/RingService.kt` – Weckton wie eine Wecker-App
   (Vordergrunddienst `mediaPlayback`, MediaPlayer auf `USAGE_ALARM` in Schleife + Vibration, Benachrichtigung
   stumm; `stop` sofort, auch bei App öffnen/Knopf/Wegwischen; geht der Start nicht, normale laute Benachrichtigung).

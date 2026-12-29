@@ -30,10 +30,9 @@ class AlarmReceiver : BroadcastReceiver() {
                         if (bake != null) Alarms.ring(app, bake, step)
                     }
                     Alarms.ACTION_PRE -> app.bakes.get(id)?.let { Alarms.preWarn(app, it, step) }
-                    Alarms.ACTION_DONE -> Alarms.done(app, id, step)?.let { Alarms.confirm(app, it, "Erledigt. " + Alarms.nextText(it)) }
-                    Alarms.ACTION_SNOOZE -> Alarms.snooze(app, id, step)?.let {
-                        Alarms.confirm(app, it, "${it.plan.steps[step].name} um ${Alarms.clock(it.starts[step])}")
-                    }
+                    // The bake's notification turns back into the countdown (via schedule).
+                    Alarms.ACTION_DONE -> Alarms.done(app, id, step)
+                    Alarms.ACTION_SNOOZE -> Alarms.snooze(app, id, step)
                 }
             } finally {
                 pending.finish()

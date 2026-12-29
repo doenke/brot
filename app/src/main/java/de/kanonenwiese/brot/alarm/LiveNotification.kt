@@ -43,7 +43,7 @@ object LiveNotification {
         )
     }
 
-    private fun id(bakeId: String) = "live:$bakeId".hashCode()
+    private fun id(bakeId: String) = Alarms.notificationId(bakeId)
 
     fun update(context: Context, bake: Bake, now: Long = System.currentTimeMillis()) {
         de.kanonenwiese.brot.widget.BrotWidget.update(context)

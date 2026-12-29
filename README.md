@@ -168,7 +168,10 @@ Fortschrittsbalken und den Rahmen des Rezepts (*frühestens … · spätestens �
 - Ganz oben führt **Rezept in Mealie öffnen** zur Rezeptseite in Mealie (Zutaten, Fotos, Notizen).
 - Der Bildschirm bleibt an, solange der Backvorgang offen ist. Das ist praktisch fürs Tablet
   in der Küche.
-- Oben im Handy steht solange eine **laufende Benachrichtigung** mit Countdown: „Stockgare ·
+- Jeder Backvorgang hat **genau eine Benachrichtigung**: Sie zeigt den Countdown, wird kurz vor dem
+  Handgriff zur Vorwarnung, dann zum Wecker und nach *Erledigt* oder *+15 min* wieder zum Countdown.
+  Daneben gibt es nichts zu stapeln.
+- Oben im Handy steht solange diese **laufende Benachrichtigung** mit Countdown: „Stockgare ·
   Roggenmischbrot – noch 1:12 – Danach: Formen um 14:30“ (ab Android 16 auch als Live-Anzeige
   in der Statusleiste).
 - Ist das Handy gesperrt, erscheint der Wecker **bildschirmfüllend** mit großen Knöpfen

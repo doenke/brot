@@ -36,7 +36,6 @@ object Alarms {
     const val SNOOZE_MINUTES = 15
 
     private const val CHANNEL_ALARM = "handgriffe"
-    private const val CHANNEL_STATUS = "stand"
     private const val CHANNEL_PRE = "vorwarnung"
 
     fun createChannels(context: Context) {
@@ -52,11 +51,8 @@ object Alarms {
                 enableVibration(true)
             },
         )
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_STATUS, "Stand", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Bestätigung nach „Erledigt“ oder „+15 min“"
-            },
-        )
+        // Confirmations now update the bake's one notification instead.
+        nm.deleteNotificationChannel("stand")
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_PRE, "Vorwarnung", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Kurzer Hinweis einige Minuten vor dem Handgriff (einstellbar)"
@@ -95,8 +91,8 @@ object Alarms {
         change(app, id) { it.bringForward(step, now) }
 
     suspend fun undo(app: BrotApp, id: String): Bake? = app.bakes.undo(id)?.also {
+        RingService.stop(app)
         schedule(app, it)
-        NotificationManagerCompat.from(app).cancel(notificationId(id))
     }
 
     private suspend fun change(app: BrotApp, id: String, change: (Bake) -> Bake): Bake? =
@@ -110,7 +106,11 @@ object Alarms {
     }
 
     /** Sets the alarms of all running bakes again (after a restart, a time change or new settings). */
-    suspend fun rescheduleAll(app: BrotApp) = app.bakes.bakes.value.forEach { schedule(app, it) }
+    suspend fun rescheduleAll(app: BrotApp) = app.bakes.bakes.value.forEach {
+        // Up to 1.4: the countdown was a second notification of its own.
+        NotificationManagerCompat.from(app).cancel("live:${it.id}".hashCode())
+        schedule(app, it)
+    }
 
     // ---- AlarmManager ----
 
@@ -141,7 +141,6 @@ object Alarms {
     }
 
     fun cancel(context: Context, bake: Bake) {
-        LiveNotification.cancel(context, bake.id)
         val am = context.getSystemService(AlarmManager::class.java)
         for (step in 0..bake.size) {
             am.cancel(alarmIntent(context, bake.id, step))
@@ -172,6 +171,7 @@ object Alarms {
 
     // ---- notifications ----
 
+    /** The one notification of a bake: countdown, pre-warning and alarm all replace each other under this id. */
     fun notificationId(id: String) = id.hashCode()
 
     private fun canNotify(context: Context) =
@@ -219,8 +219,9 @@ object Alarms {
                 ),
             )
         }
+        // Replaces the bake's one notification (the countdown) until a button is pressed.
         RingService.alarm(context, notificationId(bake.id), b, content)
-        LiveNotification.update(context, bake)
+        de.kanonenwiese.brot.widget.BrotWidget.update(context)
     }
 
     /** "In 10 min: Dehnen und Falten" – shortly before a hands-on step; the alarm replaces it. */
@@ -234,7 +235,12 @@ object Alarms {
             .setContentIntent(openIntent(context, bake.id))
             .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
             .setAutoCancel(true)
-            .setTimeoutAfter(bake.starts[step] - now + 60_000)
+            // Counts down like the ongoing notification it replaces; the alarm replaces it in turn.
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setWhen(bake.starts[step])
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
             .build()
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(notificationId(bake.id), n)
@@ -244,22 +250,6 @@ object Alarms {
     fun channelSettings(context: Context): Intent =
         Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-
-    /** Quiet confirmation after a button, replacing the ringing notification. */
-    fun confirm(context: Context, bake: Bake, text: String) {
-        if (!canNotify(context)) return
-        val n = NotificationCompat.Builder(context, CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(bake.recipeName)
-            .setContentText(text)
-            .setContentIntent(openIntent(context, bake.id))
-            .setAutoCancel(true)
-            .setSilent(true)
-            .setTimeoutAfter(30 * 60_000L)
-            .build()
-        @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(notificationId(bake.id), n)
-    }
 
     /** "Weiter um 14:30: Formen" / "Fertig um 16:20". */
     fun nextText(bake: Bake): String {
