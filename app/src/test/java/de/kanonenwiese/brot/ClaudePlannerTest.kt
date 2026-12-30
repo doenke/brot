@@ -84,6 +84,8 @@ class ClaudePlannerTest {
         // The prompt asks for 45–60 minutes of preheating as a side task.
         val system = body["system"].toString()
         assertTrue("Ofen vorheizen" in system && "45 to 60 minutes" in system && "sideTasks" in system)
+        // Baking with steam: an extra step to let the steam out after 10 minutes.
+        assertTrue("Dampf ablassen" in system && "after 10 minutes" in system)
         val sides = format["schema"]!!.jsonObject["properties"]!!.jsonObject["sideTasks"]!!.jsonObject
         assertEquals(9, sides["items"]!!.jsonObject["required"]!!.jsonArray.size)
     }

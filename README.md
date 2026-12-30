@@ -132,7 +132,9 @@ Anthropic-API-Schlüssel (platform.claude.com → API Keys), fragt die App beim 
 Rezepts ohne Plan: *Backplan mit Claude erstellen?* Claude liest Name, Zutaten und Anleitung und
 schlägt Handgriffe, Wartezeiten mit Spanne und Zwischengriffe vor (Modell Claude Opus 5.6). Quellstück,
 Kochstück und Vorheizen legt Claude als Nebenaufgaben an. Das Vorheizen kommt immer dazu, auch wenn
-das Rezept es nicht nennt: 45 bis 60 Minuten vor dem Backen. Der
+das Rezept es nicht nennt: 45 bis 60 Minuten vor dem Backen. Wird mit Dampf gebacken, teilt Claude das Backen
+in *Einschießen und mit Dampf backen* (10 Minuten) und *Dampf ablassen und fertig backen*, damit
+nach 10 Minuten ein Wecker ans Dampfablassen erinnert. Der
 Vorschlag landet im Editor, ist noch nicht gespeichert und lässt sich frei ändern; *Mit Claude*
 oben im Editor holt jederzeit einen neuen. Dabei geht nur der Rezepttext an Anthropic, die Kosten
 (meist wenige Cent je Plan) laufen über dein Anthropic-Konto. Ohne Schlüssel bleibt alles wie

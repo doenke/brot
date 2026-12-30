@@ -49,6 +49,13 @@ object PlanPrompt {
         plan must contain the side task "Ofen vorheizen" (active 2) before the baking step: waitName "Ofen heizt
         vor", waitMin 45, waitIdeal 50, waitMax 60, waitStep 5. If the recipe mentions preheating, use that and fix
         its time to these limits; if it does not, add the side task yourself. Do not write preheating as a step.
+
+        Steam: when the bread is baked with steam (the recipe says "schwaden", "mit Dampf", water into the oven,
+        ice cubes, a lid on the Dutch oven or similar), the steam has to be let out after 10 minutes. Then split
+        baking into two consecutive steps without a wait between them: "Einschießen und mit Dampf backen" (active
+        10) and "Dampf ablassen und fertig backen" (active = the rest of the baking time; mention lowering the
+        temperature or removing the lid in the name if the recipe says so), so the baker gets an alarm for it.
+        "Ofen vorheizen" then belongs to the first of the two.
     """.trimIndent()
 
     private val int = mapOf("type" to "integer")
