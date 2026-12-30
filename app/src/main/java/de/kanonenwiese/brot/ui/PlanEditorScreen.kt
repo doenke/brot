@@ -58,6 +58,10 @@ import de.kanonenwiese.brot.mealie.Recipe
 import de.kanonenwiese.brot.plan.PlanDraft
 import de.kanonenwiese.brot.plan.formatDuration
 import de.kanonenwiese.brot.plan.StepDraft
+import de.kanonenwiese.brot.plan.SideDraft
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 
 @Composable
@@ -347,6 +351,7 @@ private fun StepEditor(
             DurationField("Dauer", draft.active, Modifier.weight(1f)) { onChange(draft.copy(active = it)) }
         }
         IngredientPicker(recipeIngredients, draft.ingredients) { onChange(draft.copy(ingredients = it)) }
+        SideEditors(draft, recipeIngredients, onChange)
         if (!isLast) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Danach warten", Modifier.weight(1f))
@@ -406,6 +411,54 @@ private fun StepEditor(
                 }
             }
         }
+    }
+}
+
+/** "Vorher erledigen": side tasks of a step, each done some time before the step starts. */
+@Composable
+private fun SideEditors(draft: StepDraft, recipeIngredients: List<String>, onChange: (StepDraft) -> Unit) {
+    fun update(k: Int, t: SideDraft) = onChange(draft.copy(before = draft.before.toMutableList().also { it[k] = t }))
+    draft.before.forEachIndexed { k, t ->
+        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFF6EFE6)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Vorher nebenbei", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { onChange(draft.copy(before = draft.before.filterIndexed { j, _ -> j != k })) }) {
+                        Icon(Icons.Filled.Delete, "Nebenaufgabe löschen")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = t.name,
+                        onValueChange = { update(k, t.copy(name = it)) },
+                        label = { Text("Handgriff") },
+                        placeholder = { Text("z. B. Quellstück ansetzen") },
+                        minLines = 1,
+                        maxLines = 4,
+                        modifier = Modifier.weight(2f),
+                    )
+                    DurationField("Dauer", t.active, Modifier.weight(1f)) { update(k, t.copy(active = it)) }
+                }
+                OutlinedTextField(
+                    value = t.waitName,
+                    onValueChange = { update(k, t.copy(waitName = it)) },
+                    label = { Text("Danach bis zu diesem Schritt") },
+                    placeholder = { Text("z. B. Quellstück zieht, Ofen heizt vor") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DurationField("Min", t.waitMin, Modifier.weight(1f)) { update(k, t.copy(waitMin = it)) }
+                    DurationField("Ideal", t.waitIdeal, Modifier.weight(1f)) { update(k, t.copy(waitIdeal = it)) }
+                    DurationField("Max", t.waitMax, Modifier.weight(1f)) { update(k, t.copy(waitMax = it)) }
+                    DurationField("−/+ um", t.waitStep, Modifier.weight(1f)) { update(k, t.copy(waitStep = it)) }
+                }
+                IngredientPicker(recipeIngredients, t.ingredients) { update(k, t.copy(ingredients = it)) }
+            }
+        }
+    }
+    TextButton(onClick = { onChange(draft.copy(before = draft.before + SideDraft(key = PlanDraft.newKey()))) }) {
+        Text("+ Vorher erledigen (nebenbei)")
     }
 }
 

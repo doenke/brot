@@ -8,6 +8,7 @@ import de.kanonenwiese.brot.mealie.Ingredient
 import de.kanonenwiese.brot.mealie.Instruction
 import de.kanonenwiese.brot.mealie.Recipe
 import de.kanonenwiese.brot.plan.Folds
+import de.kanonenwiese.brot.plan.Wait
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -40,13 +41,18 @@ class ClaudePlannerTest {
         {"name":"Formen","active":10,"waitName":"Stückgare","waitMin":60,"waitIdeal":60,"waitMax":60,"waitStep":15,
          "foldCount":0,"foldName":"","foldEvery":0,"foldActive":0},
         {"name":"Backen","active":45,"waitName":"","waitMin":0,"waitIdeal":0,"waitMax":0,"waitStep":0,
-         "foldCount":0,"foldName":"","foldEvery":0,"foldActive":0}]}"""
+         "foldCount":0,"foldName":"","foldEvery":0,"foldActive":0}],
+        "sideTasks":[{"name":"Ofen vorheizen","active":2,"beforeStep":2,"waitName":"Ofen heizt vor","waitMin":45,
+         "waitIdeal":50,"waitMax":60,"waitStep":5,"ingredients":[]}]}"""
 
     @Test fun parsesFlatAnswer() {
         val plan = PlanPrompt.parse(answer)!!
         assertEquals(listOf("Teig kneten", "Formen", "Backen"), plan.steps.map { it.name })
         assertEquals(Folds(2, "Dehnen und Falten", 0, 2), plan.steps[0].wait?.folds)
         assertNull(plan.steps[2].wait)
+        // Side tasks hang on the step they are needed for.
+        assertEquals(listOf("Ofen vorheizen"), plan.steps[2].before.map { it.name })
+        assertEquals(Wait("Ofen heizt vor", 45, 50, 60, 5), plan.steps[2].before[0].wait)
         // Matched to the recipe's own wording when a line differs only in case and spaces.
         assertEquals(listOf("500 g Weizenmehl 1050"), PlanPrompt.parse(answer, listOf("500 g Weizenmehl 1050"))!!.steps[0].ingredients)
         assertEquals(listOf("500 g  weizenmehl 1050"), plan.steps[0].ingredients)
@@ -75,9 +81,11 @@ class ClaudePlannerTest {
         val schemaSteps = format["schema"]!!.jsonObject["properties"]!!.jsonObject["steps"]!!.jsonObject
         assertEquals(12, schemaSteps["items"]!!.jsonObject["required"]!!.jsonArray.size)
         assertTrue("Landbrot" in body["messages"].toString())
-        // The prompt asks for 45–60 minutes of preheating, inserting a step if the recipe has none.
+        // The prompt asks for 45–60 minutes of preheating as a side task.
         val system = body["system"].toString()
-        assertTrue("Ofen vorheizen" in system && "45 to 60 minutes" in system)
+        assertTrue("Ofen vorheizen" in system && "45 to 60 minutes" in system && "sideTasks" in system)
+        val sides = format["schema"]!!.jsonObject["properties"]!!.jsonObject["sideTasks"]!!.jsonObject
+        assertEquals(9, sides["items"]!!.jsonObject["required"]!!.jsonArray.size)
     }
 
     @Test fun wrongKeyGivesGermanMessage() = withServer(401, """{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}""") { url, _ ->

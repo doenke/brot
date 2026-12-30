@@ -1,5 +1,19 @@
 package de.kanonenwiese.brot.plan
 
+/** Editable form of a side task ("Quellstück ansetzen", 8–16 h before the step it belongs to). */
+data class SideDraft(
+    val key: Long,
+    val name: String = "",
+    val active: String = "",
+    /** What happens until the step starts, e.g. "Quellstück zieht". */
+    val waitName: String = "",
+    val waitMin: String = "",
+    val waitIdeal: String = "",
+    val waitMax: String = "",
+    val waitStep: String = "15",
+    val ingredients: List<String> = emptyList(),
+)
+
 /** Editable form of a step: everything as typed text, converted to a [PlanStep] on save. */
 data class StepDraft(
     val key: Long,
@@ -18,6 +32,7 @@ data class StepDraft(
     val foldEvery: String = "",
     val foldActive: String = "2",
     val ingredients: List<String> = emptyList(),
+    val before: List<SideDraft> = emptyList(),
 )
 
 object PlanDraft {
@@ -41,6 +56,19 @@ object PlanDraft {
             foldEvery = s.wait?.folds?.every?.takeIf { it > 0 }?.let(::editDuration).orEmpty(),
             foldActive = s.wait?.folds?.active?.let(::editDuration) ?: "2",
             ingredients = s.ingredients,
+            before = s.before.map { t ->
+                SideDraft(
+                    key = newKey(),
+                    name = t.name,
+                    active = editDuration(t.active),
+                    waitName = t.wait.name,
+                    waitMin = editDuration(t.wait.min),
+                    waitIdeal = editDuration(t.wait.ideal),
+                    waitMax = editDuration(t.wait.max),
+                    waitStep = t.wait.step.toString(),
+                    ingredients = t.ingredients,
+                )
+            },
         )
     }
 
@@ -88,7 +116,23 @@ object PlanDraft {
                 }
                 Wait(d.waitName.trim(), min ?: 0, ideal ?: 0, max ?: 0, step ?: 15, folds)
             }
-            PlanStep(d.name.trim(), active ?: 0, wait, d.ingredients)
+            val before = d.before.mapIndexed { k, t ->
+                val m = "$n, vorher ${k + 1}"
+                val a = parseDuration(t.active)
+                if (a == null) problems += "$m: Dauer „${t.active}“ verstehe ich nicht (z. B. 15, 1:30 oder 2h)."
+                val ideal = parseDuration(t.waitIdeal)
+                if (ideal == null) problems += "$m: Der ideale Abstand fehlt oder ist unverständlich."
+                val min = if (t.waitMin.isBlank()) ideal else parseDuration(t.waitMin).also {
+                    if (it == null) problems += "$m: Minimum „${t.waitMin}“ verstehe ich nicht."
+                }
+                val max = if (t.waitMax.isBlank()) ideal else parseDuration(t.waitMax).also {
+                    if (it == null) problems += "$m: Maximum „${t.waitMax}“ verstehe ich nicht."
+                }
+                val step = t.waitStep.trim().ifEmpty { "15" }.let(::parseDuration)
+                if (step == null) problems += "$m: Schrittweite „${t.waitStep}“ verstehe ich nicht."
+                SideTask(t.name.trim(), a ?: 0, Wait(t.waitName.trim(), min ?: 0, ideal ?: 0, max ?: 0, step ?: 15), t.ingredients)
+            }
+            PlanStep(d.name.trim(), active ?: 0, wait, d.ingredients, before)
         }
         // The last step has nothing to wait for.
         val plan = BakePlan(steps = steps.mapIndexed { i, s -> if (i == steps.lastIndex) s.copy(wait = null) else s })

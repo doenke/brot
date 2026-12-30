@@ -64,7 +64,8 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
   „Brot fertig“). Lernen: `sourcePlan` + `source` (ausgeschriebener Schritt → Planschritt), `doneAt` (Zeit von
   „Erledigt“), `actualWaits()`, `BakePlan.learnFrom`; „Wie war's?“ (`ReviewCard` in `BakeScreen`) trägt per
   `MealieClient.markMade` in Mealies Timeline ein (`POST /api/recipes/timeline/events`, `PATCH …/last-made`;
-  nicht gegen echtes Mealie getestet). `bake/BakeStore.kt` – `files/bakes.json`, StateFlow, `update(undoable = true)` + `undo` (nur im Speicher). `bake/Share.kt` – Teilen-Link
+  nicht gegen echtes Mealie getestet). Nebenaufgaben: `sides: List<BakeSide>` (`lead` Minuten vor `starts[before]`, wandern mit), Wecker-Index
+  `SIDE + k` für `alarms`/`preAlarms`/`markDone`/`snooze` und die Knöpfe; reisen im Teilen-Link mit. `bake/BakeStore.kt` – `files/bakes.json`, StateFlow, `update(undoable = true)` + `undo` (nur im Speicher). `bake/Share.kt` – Teilen-Link
   `https://brot.kanonenwiese.de/teilen/#…` bzw. `brot://teilen#…` (JSON → raw deflate → base64url, nur im
   Fragment); `origin`/`shareId` hält denselben Backvorgang auf mehreren Handys zusammen (erneutes Teilen
   aktualisiert). Seite für den Browser: `web/teilen/index.html` (ohne Nachladen).
@@ -114,10 +115,12 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `plan/BakePlan.kt` – Plan-Modell (`{"v":1,"steps":[{name, active, wait:{name,min,ideal,max,step}}]}`,
   Minuten; `ingredients` je Schritt = Zutatenzeilen aus Mealie (aus `ingredientReferences`, Editor-Chips, Claude);
   `wait.folds` = Zwischengriffe `{count, name, every (0 = gleichmäßig), active}`, `foldOffsets`),
+  `before` = Nebenaufgaben `SideTask(name, active, wait, ingredients)` – laufen parallel und enden `wait` vor dem
+  Start ihres Schritts (Quellstück, Kochstück, Ofen vorheizen); `leadIn()` = wie weit sie vor den ersten Schritt reichen.
   Prüfung (`problems()`), Summen. `plan/Durations.kt` – Eingabe „45“, „1:30“, „2h“.
   `plan/PlanDraft.kt` – Editor-Formular ↔ Plan. `plan/MealieSteps.kt` – Plan aus Mealies Schrittzeiten
   (`durationSeconds` je Anweisung; ≤ 20 min Handgriff, sonst 10 min + Wartezeit, letzter Schritt ganz,
-  Spanne und `foldsInText` aus dem Text); `Recipe.usablePlan` = eigener Plan oder dieser. `plan/Schedule.kt` – Plan in der Zeit (`schedule` mit
+  Spanne und `foldsInText` aus dem Text); `Recipe.usablePlan` = eigener Plan oder dieser. `plan/Schedule.kt` – Plan in der Zeit (`Schedule.sides` = `SideSlot`s, Wartezeit nächst am Ideal außerhalb der Nachtruhe; `start` = frühester Punkt inkl. Nebenaufgaben, `mainStart` = erster Schritt) (`schedule` mit
   `Anchor.START/END`, `touchesQuiet`, `suggestStart`, `findQuietPlan` = nächster Start ohne Nachtgriff mit
   gierig angepassten Wartezeiten, Nachtbänder und Fenster der Übersichtsleiste; `Slot.folds`/`activeNight`; `expandFolds` schreibt
   Zwischengriffe für `Bake.start` als eigene Schritte aus, damit jeder einen Wecker hat).

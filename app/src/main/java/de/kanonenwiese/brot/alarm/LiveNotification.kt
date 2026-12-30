@@ -18,6 +18,19 @@ internal fun liveState(bake: Bake, now: Long): LiveState? {
     val i = bake.current ?: return null
     val start = bake.starts[i]
     val step = bake.plan.steps[i]
+    // The next side task, if it comes before the next step (or is due while the main line waits).
+    val side = bake.openSides().firstOrNull()?.takeIf { (_, t) -> now < start && t < start }
+    if (side != null) {
+        val (k, t) = side
+        val s = bake.sides[k]
+        val step2 = bake.plan.steps[s.before]
+        return if (now < t) {
+            val waiting = if (i == 0) "Start" else bake.plan.steps[i - 1].wait?.name ?: "Pause"
+            LiveState("$waiting · ${bake.recipeName}", "Danach: ${s.name} um ${Alarms.clock(t)}", t, countDown = true)
+        } else {
+            LiveState("Jetzt: ${s.name}", "${bake.recipeName}. ${step2.name} um ${Alarms.clock(bake.starts[s.before])}.", t, countDown = false)
+        }
+    }
     return if (now < start) {
         val waiting = if (i == 0) "Start" else bake.plan.steps[i - 1].wait?.name ?: "Pause"
         LiveState("$waiting · ${bake.recipeName}", "Danach: ${step.name} um ${Alarms.clock(start)}", start, countDown = true)

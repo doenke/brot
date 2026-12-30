@@ -90,6 +90,8 @@ import de.kanonenwiese.brot.plan.CalendarEvent
 import de.kanonenwiese.brot.plan.QuietFix
 import de.kanonenwiese.brot.plan.Schedule
 import de.kanonenwiese.brot.plan.Slot
+import de.kanonenwiese.brot.plan.SideSlot
+import androidx.compose.foundation.border
 import de.kanonenwiese.brot.plan.Wait
 import de.kanonenwiese.brot.plan.clashes
 import de.kanonenwiese.brot.plan.clockOf
@@ -397,6 +399,17 @@ internal fun OverviewBar(schedule: Schedule, quiet: QuietHours, events: List<Cal
                     )
                 }
             }
+            // Side tasks: a second, thin track below the main line.
+            schedule.sides.forEach { s ->
+                val a0 = frac(s.start) * w
+                val a1 = frac(s.activeEnd) * w
+                val e = frac(s.end) * w
+                if (e > a1) drawRect(Header.WaitSeg, Offset(a1, 47 * dp), Size(e - a1, 2 * dp))
+                drawRoundRect(
+                    if (s.night) Header.ActiveNight else Header.Finish,
+                    Offset(a0, 45.5f * dp), Size(maxOf(a1 - a0, 4 * dp), 5 * dp), CornerRadius(2 * dp),
+                )
+            }
         }
         val ticks = buildList {
             var t = from.truncatedTo(ChronoUnit.HOURS)
@@ -470,6 +483,7 @@ private fun Timeline(schedule: Schedule, events: List<CalendarEvent>, onNudge: (
             val from = if (i == 0) null else slot.start.toInstant()
             val until = slot.waitEnd.toInstant()
             val during = timed.filter { (from == null || !it.begin.isBefore(from)) && it.begin.isBefore(until) && it.end.isAfter(schedule.start.toInstant()) }
+            schedule.sidesOf(i).forEach { SideItem(it, slot) }
             TimelineItem(slot, slot.clashes(timed), during, onNudge)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -543,6 +557,46 @@ private fun TimelineItem(slot: Slot, clashes: List<CalendarEvent>, during: List<
                 }
             }
             during.forEach { EventRow(it, slot.start.zone) }
+        }
+    }
+}
+
+/** A side task in the timeline, shown just before the step it belongs to. */
+@Composable
+private fun SideItem(side: SideSlot, slot: Slot) {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TimeColumn(side.start, if (side.night) NightRed else BrotColors.Muted, top = 10.dp)
+        Column(Modifier.width(14.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.width(2.dp).height(16.dp).background(TimelineLine))
+            Box(
+                Modifier.size(10.dp).clip(CircleShape)
+                    .border(2.dp, if (side.night) Color(0xFFC2412D) else BrotColors.Crust, CircleShape),
+            )
+            Box(Modifier.width(2.dp).weight(1f).background(TimelineLine))
+        }
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = Color(0xFFF6EFE6),
+            modifier = Modifier.weight(1f).padding(top = 6.dp, bottom = 8.dp),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Nebenbei: ${side.task.name}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("${formatDuration(side.task.active)} aktiv", fontSize = 12.sp, color = BrotColors.Muted)
+                }
+                Text(
+                    "${side.task.wait.name.ifBlank { "danach" }} ${formatDuration(side.wait)} bis ${slot.step.name}" +
+                        if (side.task.wait.fixed) "" else " (${formatDuration(side.task.wait.min)}–${formatDuration(side.task.wait.max)})",
+                    fontSize = 12.sp,
+                    color = BrotColors.Muted,
+                )
+                if (side.night) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Moon, null, Modifier.size(14.dp), tint = NightRed)
+                        Text("Fällt in die Nachtruhe", color = NightRed, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
         }
     }
 }

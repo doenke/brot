@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import de.kanonenwiese.brot.BrotApp
+import de.kanonenwiese.brot.bake.SIDE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,7 +25,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (intent.action == Alarms.ACTION_DONE || intent.action == Alarms.ACTION_SNOOZE) RingService.stop(app)
                 when (intent.action) {
                     Alarms.ACTION_FIRE -> {
-                        val bake = app.bakes.update(id) { b ->
+                        val bake = if (step >= SIDE) app.bakes.get(id) else app.bakes.update(id) { b ->
                             if (step >= b.size) b.copy(done = b.size, finished = true) else b.reached(step)
                         }
                         if (bake != null) Alarms.ring(app, bake, step)

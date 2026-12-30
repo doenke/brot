@@ -73,9 +73,14 @@ class ScreenshotTest {
             PlanStep(
                 "Hauptteig kneten", 15, Wait("Stockgare", 120, 180, 240, folds = de.kanonenwiese.brot.plan.Folds(2)),
                 ingredients = listOf("200 g Weizenmehl 1050", "12 g Salz"),
+                before = listOf(
+                    de.kanonenwiese.brot.plan.SideTask(
+                        "Kochstück kochen", 10, Wait("Kochstück kühlt ab", 120, 240, 720, 30), listOf("50 g Roggenschrot", "150 g Wasser"),
+                    ),
+                ),
             ),
             PlanStep("Formen", 10, Wait("Stückgare", 60, 60, 60)),
-            PlanStep("Backen", 45),
+            PlanStep("Backen", 45, before = listOf(de.kanonenwiese.brot.plan.SideTask("Ofen vorheizen", 2, Wait("Ofen heizt vor", 45, 50, 60, 5)))),
         ),
     )
     private val recipe = Recipe(

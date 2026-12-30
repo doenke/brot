@@ -5,7 +5,10 @@ import de.kanonenwiese.brot.plan.BakePlan
 import de.kanonenwiese.brot.plan.expandFolds
 import de.kanonenwiese.brot.data.QuietHours
 import de.kanonenwiese.brot.plan.Schedule
+import de.kanonenwiese.brot.plan.SideSlot
+import de.kanonenwiese.brot.plan.SideTask
 import de.kanonenwiese.brot.plan.Slot
+import de.kanonenwiese.brot.plan.Wait
 import de.kanonenwiese.brot.plan.touchesQuiet
 import java.time.Instant
 import java.time.ZoneId
@@ -13,6 +16,26 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 private const val MINUTE = 60_000L
+
+/** Alarm index of side task k: [SIDE] + k (main steps are 0 until size, size is "Brot fertig"). */
+const val SIDE = 1000
+
+/**
+ * A side task of a running bake: due [lead] minutes before step [before] of the plan starts (it moves with that
+ * step), then hands-on for [active] minutes. [waitName] is what happens until the step ("Ofen heizt vor").
+ */
+@Serializable
+data class BakeSide(
+    val name: String,
+    val active: Int,
+    val before: Int,
+    val lead: Int,
+    val waitName: String = "",
+    val ingredients: List<String> = emptyList(),
+    val doneAt: Long? = null,
+) {
+    val done get() = doneAt != null
+}
 
 /**
  * A running bake: a copy of the plan (later edits in Mealie don't change it), the chosen waits and the
@@ -41,7 +64,30 @@ data class Bake(
     val doneAt: List<Long?> = emptyList(),
     /** Entered in Mealie after baking ("Wie war's?"). */
     val reviewed: Boolean = false,
+    /** Side tasks next to the main line ("Quellstück ansetzen", "Ofen vorheizen"). */
+    val sides: List<BakeSide> = emptyList(),
 ) {
+    /** When side task [k] is due (it moves with its step). */
+    fun sideStart(k: Int): Long = sides[k].let { starts[it.before.coerceIn(0, size - 1)] - it.lead * MINUTE }
+
+    /** Side tasks still to do while the bake runs, (index, due time) in time order. */
+    fun openSides(): List<Pair<Int, Long>> =
+        if (finished) emptyList() else sides.indices.filter { !sides[it].done && sides[it].before >= done }
+            .map { it to sideStart(it) }.sortedBy { it.second }
+
+    /** Side task [k] is done. */
+    fun sideDone(k: Int, now: Long): Bake =
+        if (k !in sides.indices) this else copy(sides = sides.toMutableList().also { it[k] = it[k].copy(doneAt = now) })
+
+    /** Side task [k] [minutes] later (from now if it is already due); its step stays where it is. */
+    fun sideSnooze(k: Int, minutes: Int, now: Long): Bake {
+        if (k !in sides.indices) return this
+        val at = maxOf(sideStart(k), floorMinute(now)) + minutes * MINUTE
+        val s = sides[k]
+        val lead = maxOf(0, ((starts[s.before] - at) / MINUTE).toInt())
+        return copy(sides = sides.toMutableList().also { it[k] = s.copy(lead = lead) })
+    }
+
     /** Id that stays the same on every phone the bake was shared to. */
     val shareId: String get() = origin ?: id
 
@@ -58,6 +104,7 @@ data class Bake(
 
     /** Step [i] is finished at [now]: the wait after it starts now, later steps move accordingly. */
     fun markDone(i: Int, now: Long): Bake {
+        if (i >= SIDE) return sideDone(i - SIDE, now)
         if (i < done || i >= size) return this
         val at = List(size) { doneAt.getOrNull(it) }.toMutableList().also { it[i] = now }
         if (i == size - 1) {
@@ -88,6 +135,7 @@ data class Bake(
 
     /** Step [i] [minutes] later (from now if it is already due), later steps with it. The wait before it grows. */
     fun snooze(i: Int, minutes: Int, now: Long): Bake {
+        if (i >= SIDE) return sideSnooze(i - SIDE, minutes, now)
         if (i < done || i >= size) return this
         val at = maxOf(starts[i], floorMinute(now)) + minutes * MINUTE
         return moveTo(i, at)
@@ -126,11 +174,12 @@ data class Bake(
     /** Pre-warnings [lead] minutes before each hands-on step still to come: (index, time). */
     fun preAlarms(now: Long, lead: Int): List<Pair<Int, Long>> {
         if (finished || lead <= 0) return emptyList()
-        return (done until size).map { it to starts[it] - lead * MINUTE }.filter { it.second > now }
+        val sideWarnings = openSides().map { (k, t) -> SIDE + k to t - lead * MINUTE }
+        return ((done until size).map { it to starts[it] - lead * MINUTE } + sideWarnings).filter { it.second > now }
     }
 
     /** The alarm of step [i] went off: everything before it counts as done. */
-    fun reached(i: Int): Bake = if (i > done && i <= size) copy(done = minOf(i, size)) else this
+    fun reached(i: Int): Bake = if (i < SIDE && i > done && i <= size) copy(done = minOf(i, size)) else this
 
     private fun floorMinute(t: Long) = t - t % MINUTE
 
@@ -146,7 +195,8 @@ data class Bake(
     fun alarms(now: Long): List<Pair<Int, Long>> {
         if (finished) return emptyList()
         val steps = (done until size).map { it to starts[it] }
-        return (steps + (size to end)).filter { it.second > now }
+        val sideAlarms = openSides().map { (k, t) -> SIDE + k to t }
+        return (steps + (size to end) + sideAlarms).filter { it.second > now }
     }
 
     companion object {
@@ -156,7 +206,21 @@ data class Bake(
             val source = plan.steps.flatMapIndexed { i, s ->
                 List(1 + (s.wait?.foldOffsets(waits[i])?.size ?: 0)) { i }
             }
-            val placed = de.kanonenwiese.brot.plan.schedule(steps, stepWaits, schedule.start, Anchor.START, QuietHours(0, 0))
+            // Main line only: placed at the first step, the side tasks keep the waits chosen in the planning view.
+            val placed = de.kanonenwiese.brot.plan.schedule(
+                steps.copy(steps = steps.steps.map { it.copy(before = emptyList()) }), stepWaits,
+                schedule.mainStart, Anchor.START, QuietHours(0, 0),
+            )
+            val sides = schedule.sides.sortedBy { it.start }.map { sd ->
+                BakeSide(
+                    name = sd.task.name,
+                    active = sd.task.active,
+                    before = source.indexOf(sd.step).coerceAtLeast(0),
+                    lead = sd.task.lead(sd.wait),
+                    waitName = sd.task.wait.name,
+                    ingredients = sd.task.ingredients,
+                )
+            }
             return Bake(
                 id = UUID.randomUUID().toString(),
                 recipeSlug = recipeSlug,
@@ -166,6 +230,7 @@ data class Bake(
                 starts = placed.slots.map { it.start.toInstant().toEpochMilli() },
                 sourcePlan = plan,
                 source = source.takeIf { it.size == steps.steps.size }.orEmpty(),
+                sides = sides,
             )
         }
     }
@@ -199,5 +264,14 @@ fun Bake.toSchedule(zone: ZoneId, quiet: QuietHours): Schedule = Schedule(
         val activeEnd = start.plusMinutes(s.active.toLong())
         val wait = if (i == size - 1) 0 else waitAfter(i)
         Slot(i, s, start, activeEnd, activeEnd.plusMinutes(wait.toLong()), wait, touchesQuiet(start, s.active, quiet))
+    },
+    sides.mapIndexed { k, sd ->
+        val start = Instant.ofEpochMilli(sideStart(k)).atZone(zone)
+        val task = SideTask(sd.name, sd.active, Wait(sd.waitName, 0, 0, 0), sd.ingredients)
+        SideSlot(
+            sd.before, k, task, start, start.plusMinutes(sd.active.toLong()),
+            Instant.ofEpochMilli(starts[sd.before]).atZone(zone), maxOf(0, sd.lead - sd.active),
+            touchesQuiet(start, sd.active, quiet),
+        )
     },
 )

@@ -22,6 +22,8 @@ data class SharedBake(
     /** Start of each step in epoch minutes. */
     val starts: List<Long>,
     val done: Int = 0,
+    /** Side tasks (done ones keep their done time). */
+    val sides: List<BakeSide> = emptyList(),
 )
 
 /**
@@ -42,6 +44,7 @@ object BakeShare {
             waits = bake.waits,
             starts = bake.starts.map { it / 60_000L },
             done = bake.done,
+            sides = bake.sides,
         ),
     )
 
@@ -91,6 +94,11 @@ object BakeShare {
             starts = starts,
             origin = shared.id,
         )).copy(
+            // Side tasks done on either phone stay done.
+            sides = shared.sides.mapIndexed { k, s ->
+                val here = existing?.sides?.getOrNull(k)
+                if (s.doneAt == null && here?.doneAt != null && here.name == s.name) s.copy(doneAt = here.doneAt) else s
+            }.filter { it.before in shared.plan.steps.indices },
             plan = shared.plan,
             waits = shared.waits,
             starts = starts,

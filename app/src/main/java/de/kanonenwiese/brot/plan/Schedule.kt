@@ -26,11 +26,33 @@ data class Slot(
     val activeNight: Boolean = night,
 )
 
+/**
+ * Side task [index] of step [step] placed in time: hands-on from [start] to [activeEnd], then [wait] minutes
+ * until the step starts at [end].
+ */
+data class SideSlot(
+    val step: Int,
+    val index: Int,
+    val task: SideTask,
+    val start: ZonedDateTime,
+    val activeEnd: ZonedDateTime,
+    val end: ZonedDateTime,
+    val wait: Int,
+    val night: Boolean,
+)
+
 /** A plan placed in time. Needs at least one step. */
-data class Schedule(val slots: List<Slot>) {
-    val start: ZonedDateTime get() = slots.first().start
+data class Schedule(val slots: List<Slot>, val sides: List<SideSlot> = emptyList()) {
+    /** Start of the main line (the first step). */
+    val mainStart: ZonedDateTime get() = slots.first().start
+
+    /** Start of the whole bake: the first step or a side task before it. */
+    val start: ZonedDateTime get() = sides.minOfOrNull { it.start }?.takeIf { it.isBefore(mainStart) } ?: mainStart
     val end: ZonedDateTime get() = slots.last().waitEnd
-    val conflicts get() = slots.count { it.night }
+    val conflicts get() = slots.count { it.night } + sides.count { it.night }
+
+    /** Side tasks of step [i], in time order. */
+    fun sidesOf(i: Int) = sides.filter { it.step == i }.sortedBy { it.start }
 }
 
 /** A calendar entry shown next to the plan (read-only). */
@@ -49,9 +71,37 @@ fun idealWaits(plan: BakePlan): List<Int> = plan.steps.map { it.wait?.ideal ?: 0
 fun totalMinutes(plan: BakePlan, waits: List<Int>): Int =
     plan.steps.indices.sumOf { plan.steps[it].active + (if (plan.steps[it].wait == null) 0 else waits[it]) }
 
-/** Places [plan] so that it starts (or ends, see [anchor]) at [at]. */
+/**
+ * Places [plan] so that it starts (or ends, see [anchor]) at [at]. The start is that of the whole bake, side tasks
+ * before the first step included.
+ */
 fun schedule(plan: BakePlan, waits: List<Int>, at: ZonedDateTime, anchor: Anchor, quiet: QuietHours): Schedule {
-    var t = if (anchor == Anchor.START) at else at.minusMinutes(totalMinutes(plan, waits).toLong())
+    if (anchor == Anchor.END) return place(plan, waits, at.minusMinutes(totalMinutes(plan, waits).toLong()), quiet)
+    var s = place(plan, waits, at, quiet)
+    // Side tasks reach back before the first step: move the main line so that the earliest one starts at [at].
+    repeat(3) {
+        val late = java.time.Duration.between(s.start, at).toMinutes()
+        if (late == 0L) return s
+        s = place(plan, waits, s.mainStart.plusMinutes(late), quiet)
+    }
+    return s
+}
+
+/** Side tasks of [slots]: each with the wait closest to its ideal that keeps its hands-on time out of the night. */
+private fun placeSides(slots: List<Slot>, quiet: QuietHours): List<SideSlot> = slots.flatMap { slot ->
+    slot.step.before.mapIndexed { k, task ->
+        val wait = waitChoices(task.wait, task.wait.ideal).firstOrNull { c ->
+            !touchesQuiet(slot.start.minusMinutes(task.lead(c).toLong()), task.active, quiet)
+        }
+        val w = wait ?: task.wait.ideal
+        val start = slot.start.minusMinutes(task.lead(w).toLong())
+        SideSlot(slot.index, k, task, start, start.plusMinutes(task.active.toLong()), slot.start, w, wait == null)
+    }
+}
+
+/** The main line starting at [mainStart], with its side tasks. */
+private fun place(plan: BakePlan, waits: List<Int>, mainStart: ZonedDateTime, quiet: QuietHours): Schedule {
+    var t = mainStart
     val slots = plan.steps.mapIndexed { i, s ->
         val activeEnd = t.plusMinutes(s.active.toLong())
         val w = if (s.wait == null) 0 else waits[i]
@@ -60,7 +110,7 @@ fun schedule(plan: BakePlan, waits: List<Int>, at: ZonedDateTime, anchor: Anchor
         val own = touchesQuiet(t, s.active, quiet)
         Slot(i, s, t, activeEnd, waitEnd, w, own || folds.any { it.second }, folds, own).also { t = waitEnd }
     }
-    return Schedule(slots)
+    return Schedule(slots, placeSides(slots, quiet))
 }
 
 /** The folds of a wait of [minutes] that starts at [from], each with whether it touches the quiet hours. */
@@ -167,11 +217,13 @@ fun findQuietPlan(
 /** Greedy: walk the steps and give each wait the value closest to the current one that keeps the next step out of the night. */
 private fun fitWaits(plan: BakePlan, waits: List<Int>, start: ZonedDateTime, quiet: QuietHours): List<Int>? {
     val out = waits.toMutableList()
-    var t = start
+    var t = schedule(plan, waits, start, Anchor.START, quiet).mainStart
+    // Side tasks must fit as well (they keep their own waits within their limits).
+    fun checked() = out.takeIf { schedule(plan, it, start, Anchor.START, quiet).conflicts == 0 }
     plan.steps.forEachIndexed { i, s ->
         if (touchesQuiet(t, s.active, quiet)) return null
         val activeEnd = t.plusMinutes(s.active.toLong())
-        val next = plan.steps.getOrNull(i + 1) ?: return out
+        val next = plan.steps.getOrNull(i + 1) ?: return checked()
         val candidates = s.wait?.let { waitChoices(it, waits[i]) } ?: listOf(0)
         val pick = candidates.firstOrNull { c ->
             !touchesQuiet(activeEnd.plusMinutes(c.toLong()), next.active, quiet) &&
@@ -180,7 +232,7 @@ private fun fitWaits(plan: BakePlan, waits: List<Int>, start: ZonedDateTime, qui
         out[i] = pick
         t = activeEnd.plusMinutes(pick.toLong())
     }
-    return out
+    return checked()
 }
 
 /** All values a wait can take with −/+ from [current] (plus min and max), nearest first. */

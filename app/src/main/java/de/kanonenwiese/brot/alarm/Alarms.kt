@@ -19,6 +19,7 @@ import de.kanonenwiese.brot.MainActivity
 import de.kanonenwiese.brot.R
 import de.kanonenwiese.brot.bake.Bake
 import de.kanonenwiese.brot.bake.BakeShare
+import de.kanonenwiese.brot.bake.SIDE
 import de.kanonenwiese.brot.bake.SharedBake
 import de.kanonenwiese.brot.plan.formatDuration
 import kotlinx.coroutines.flow.first
@@ -143,7 +144,7 @@ object Alarms {
 
     fun cancel(context: Context, bake: Bake) {
         val am = context.getSystemService(AlarmManager::class.java)
-        for (step in 0..bake.size) {
+        for (step in (0..bake.size) + bake.sides.indices.map { SIDE + it }) {
             am.cancel(alarmIntent(context, bake.id, step))
             am.cancel(broadcast(context, ACTION_PRE, bake.id, step))
         }
@@ -189,7 +190,20 @@ object Alarms {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openIntent(context, bake.id))
             .setAutoCancel(true)
-        if (step >= bake.size) {
+        val side = bake.sides.getOrNull(step - SIDE)
+        if (side != null) {
+            val text = "${bake.recipeName} · nebenbei, ${formatDuration(side.active)}. " +
+                "${bake.plan.steps[side.before].name} um ${clock(bake.starts[side.before])}."
+            b.setContentTitle(side.name)
+                .setContentText(text)
+                .setStyle(
+                    NotificationCompat.BigTextStyle().bigText(
+                        text + if (side.ingredients.isEmpty()) "" else "\n" + side.ingredients.joinToString("\n") { "· $it" },
+                    ),
+                )
+                .addAction(0, "Erledigt", broadcast(context, ACTION_DONE, bake.id, step))
+                .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
+        } else if (step >= bake.size) {
             b.setContentTitle("${bake.recipeName} ist fertig")
                 .setContentText("Raus aus dem Ofen und gut auskühlen lassen.")
         } else {
@@ -206,7 +220,18 @@ object Alarms {
                 .addAction(0, "Erledigt", broadcast(context, ACTION_DONE, bake.id, step))
                 .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
         }
-        val content = if (step >= bake.size) {
+        val content = if (side != null) {
+            AlarmContent(
+                side.name,
+                "${bake.recipeName} · nebenbei, ${formatDuration(side.active)}. " +
+                    "${bake.plan.steps[side.before].name} um ${clock(bake.starts[side.before])}.",
+                side.ingredients,
+                listOf(
+                    "Erledigt" to broadcast(context, ACTION_DONE, bake.id, step),
+                    "+$SNOOZE_MINUTES min" to broadcast(context, ACTION_SNOOZE, bake.id, step),
+                ),
+            )
+        } else if (step >= bake.size) {
             AlarmContent("${bake.recipeName} ist fertig", "Raus aus dem Ofen und gut auskühlen lassen.")
         } else {
             val s = bake.plan.steps[step]
@@ -229,19 +254,26 @@ object Alarms {
 
     /** "In 10 min: Dehnen und Falten" – shortly before a hands-on step; the alarm replaces it. */
     fun preWarn(context: Context, bake: Bake, step: Int, now: Long = System.currentTimeMillis()) {
-        if (!canNotify(context) || step >= bake.size || bake.done > step) return
-        val minutes = ((bake.starts[step] - now + 30_000) / 60_000).coerceAtLeast(1)
-        val n = NotificationGroup.join(NotificationCompat.Builder(context, CHANNEL_PRE), bake.starts[step])
+        if (!canNotify(context)) return
+        val side = bake.sides.getOrNull(step - SIDE)
+        if (side == null && (step >= bake.size || bake.done > step)) return
+        if (side != null && side.done) return
+        val at = if (side != null) bake.sideStart(step - SIDE) else bake.starts[step]
+        val name = side?.name ?: bake.plan.steps[step].name
+        // Not while the bake's notification rings for something else.
+        if (RingService.ringing.value) return
+        val minutes = ((at - now + 30_000) / 60_000).coerceAtLeast(1)
+        val n = NotificationGroup.join(NotificationCompat.Builder(context, CHANNEL_PRE), at)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("In $minutes min: ${bake.plan.steps[step].name}")
-            .setContentText("${bake.recipeName} · um ${clock(bake.starts[step])}")
+            .setContentTitle("In $minutes min: $name")
+            .setContentText("${bake.recipeName} · um ${clock(at)}")
             .setContentIntent(openIntent(context, bake.id))
             .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
             .setAutoCancel(true)
             // Counts down like the ongoing notification it replaces; the alarm replaces it in turn.
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setWhen(bake.starts[step])
+            .setWhen(at)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .build()

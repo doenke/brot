@@ -4,6 +4,7 @@ import de.kanonenwiese.brot.mealie.Recipe
 import de.kanonenwiese.brot.plan.BakePlan
 import de.kanonenwiese.brot.plan.Folds
 import de.kanonenwiese.brot.plan.PlanStep
+import de.kanonenwiese.brot.plan.SideTask
 import de.kanonenwiese.brot.plan.Wait
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -33,15 +34,21 @@ object PlanPrompt {
         a long wait. The last step has no wait. Only describe what the recipe says; do not invent extra steps such as
         feeding the starter days before unless the recipe asks for it. The one exception is preheating, below.
 
+        Side tasks: things the baker does in parallel to the main line, some time before a main step, go into
+        sideTasks instead of steps, e.g. a soaker ("Quellstück ansetzen", 8–16 h before mixing the main dough), a
+        scald ("Kochstück kochen", it must cool before mixing), a preferment that is made independently of the other
+        steps, or preheating. Each side task has: name, active (hands-on minutes), beforeStep (0-based index in
+        steps of the main step it is needed for), waitName (German, what happens until then, e.g. "Quellstück
+        zieht", "Kochstück kühlt ab", "Ofen heizt vor"), waitMin, waitIdeal, waitMax (minutes from the end of the
+        side task to the start of that step), waitStep, and ingredients (as for steps). Keep the main line to what
+        happens to the dough itself, one after the other; a side task does not shorten any wait of the main line.
+        When the first main step needs several things prepared (e.g. sourdough and soaker the evening before), the
+        one on the critical path is the first main step and the others are side tasks before the next step.
+
         Preheating: the oven (often with a baking stone or Dutch oven) needs 45 to 60 minutes to heat up, so the
-        plan must contain a hands-on step "Ofen vorheizen" (active 2) whose wait ends exactly when baking begins:
-        waitName "Ofen heizt vor" (or the name of the proof that is still running, e.g. "Stückgare"), waitMin 45,
-        waitIdeal 50, waitMax 60, waitStep 5. If the recipe mentions preheating, use that step and fix its wait to
-        these limits; if it does not, insert the step yourself. Place it inside the last wait before baking (usually
-        the final proof) and shorten that wait by the step's active time and its wait, so the total proofing time
-        stays as the recipe says; only widen limits where the recipe allows it. If the last wait is shorter than
-        45 minutes, put "Ofen vorheizen" earlier (e.g. before shaping) so that it still starts 45 to 60 minutes
-        before baking.
+        plan must contain the side task "Ofen vorheizen" (active 2) before the baking step: waitName "Ofen heizt
+        vor", waitMin 45, waitIdeal 50, waitMax 60, waitStep 5. If the recipe mentions preheating, use that and fix
+        its time to these limits; if it does not, add the side task yourself. Do not write preheating as a step.
     """.trimIndent()
 
     private val int = mapOf("type" to "integer")
@@ -53,22 +60,28 @@ object PlanPrompt {
         "ingredients" to mapOf("type" to "array", "items" to str),
     )
 
+    private val sideFields = listOf(
+        "name" to str, "active" to int, "beforeStep" to int,
+        "waitName" to str, "waitMin" to int, "waitIdeal" to int, "waitMax" to int, "waitStep" to int,
+        "ingredients" to mapOf("type" to "array", "items" to str),
+    )
+
+    private fun arrayOf(fields: List<Pair<String, Any>>) = mapOf(
+        "type" to "array",
+        "items" to mapOf(
+            "type" to "object",
+            "additionalProperties" to false,
+            "required" to fields.map { it.first },
+            "properties" to fields.toMap(),
+        ),
+    )
+
     /** JSON schema of the answer (flat fields keep it simple for structured outputs). */
     val schema: Map<String, Any> = mapOf(
         "type" to "object",
         "additionalProperties" to false,
-        "required" to listOf("steps"),
-        "properties" to mapOf(
-            "steps" to mapOf(
-                "type" to "array",
-                "items" to mapOf(
-                    "type" to "object",
-                    "additionalProperties" to false,
-                    "required" to fields.map { it.first },
-                    "properties" to fields.toMap(),
-                ),
-            ),
-        ),
+        "required" to listOf("steps", "sideTasks"),
+        "properties" to mapOf("steps" to arrayOf(fields), "sideTasks" to arrayOf(sideFields)),
     )
 
     fun recipeText(recipe: Recipe): String = buildString {
@@ -90,7 +103,20 @@ object PlanPrompt {
     }
 
     @Serializable
-    private data class Answer(val steps: List<Step>)
+    private data class Answer(val steps: List<Step>, val sideTasks: List<Side> = emptyList())
+
+    @Serializable
+    private data class Side(
+        val name: String,
+        val active: Int,
+        val beforeStep: Int,
+        val waitName: String = "",
+        val waitMin: Int = 0,
+        val waitIdeal: Int = 0,
+        val waitMax: Int = 0,
+        val waitStep: Int = 15,
+        val ingredients: List<String> = emptyList(),
+    )
 
     @Serializable
     private data class Step(
@@ -114,6 +140,18 @@ object PlanPrompt {
     fun parse(text: String, recipeIngredients: List<String> = emptyList()): BakePlan? {
         val answer = runCatching { json.decodeFromString(Answer.serializer(), text) }.getOrNull() ?: return null
         if (answer.steps.isEmpty()) return null
+        // Keep the recipe's own wording where Claude's line matches one (ignoring case and spaces).
+        fun norm(x: String) = x.lowercase().replace(Regex("\\s+"), " ").trim()
+        fun lines(raw: List<String>) = raw.map { it.trim() }.filter { it.isNotEmpty() }
+            .map { line -> recipeIngredients.firstOrNull { norm(it) == norm(line) } ?: line }.distinct()
+        val sides = answer.sideTasks.filter { it.name.isNotBlank() }.map { t ->
+            val ideal = t.waitIdeal.coerceAtLeast(0)
+            t.beforeStep.coerceIn(0, answer.steps.lastIndex) to SideTask(
+                t.name.trim(), t.active.coerceAtLeast(0),
+                Wait(t.waitName.trim(), t.waitMin.coerceIn(0, ideal), ideal, t.waitMax.coerceAtLeast(ideal), t.waitStep.takeIf { it > 0 } ?: 15),
+                lines(t.ingredients),
+            )
+        }
         val steps = answer.steps.mapIndexed { i, s ->
             val last = i == answer.steps.lastIndex
             val ideal = s.waitIdeal.coerceAtLeast(0)
@@ -127,11 +165,10 @@ object PlanPrompt {
                     // Folds Claude placed too tightly are dropped rather than making the plan invalid.
                     .let { w -> if (w.folds != null && w.foldOffsets(w.min).size < w.folds.count) w.copy(folds = null) else w }
             }
-            // Keep the recipe's own wording where Claude's line matches one (ignoring case and spaces).
-            fun norm(x: String) = x.lowercase().replace(Regex("\\s+"), " ").trim()
-            val ingredients = s.ingredients.map { it.trim() }.filter { it.isNotEmpty() }
-                .map { line -> recipeIngredients.firstOrNull { norm(it) == norm(line) } ?: line }.distinct()
-            PlanStep(s.name.trim().ifEmpty { "Schritt ${i + 1}" }, s.active.coerceAtLeast(0), wait, ingredients)
+            PlanStep(
+                s.name.trim().ifEmpty { "Schritt ${i + 1}" }, s.active.coerceAtLeast(0), wait, lines(s.ingredients),
+                sides.filter { it.first == i }.map { it.second },
+            )
         }
         return BakePlan(steps = steps)
     }

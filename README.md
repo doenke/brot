@@ -113,6 +113,15 @@ eigener Wecker. Steht in einer Mealie-Anweisung „dabei 2x dehnen und falten“
 alle 30 Minuten“, übernimmt die App das von selbst. *Speichern* schreibt den Plan ins Rezept in Mealie – die übrigen
 Angaben des Rezepts bleiben unangetastet.
 
+**Nebenbei (vorher erledigen)**: Manche Rezepte laufen nicht in einer Reihe. Quellstück,
+Kochstück oder das Vorheizen passieren parallel und müssen nur rechtzeitig vor einem Schritt fertig
+sein. Mit *+ Vorher erledigen* hängst du so eine Nebenaufgabe an einen Schritt, z. B. „Quellstück
+ansetzen, 8 bis 16 Stunden vor *Hauptteig kneten*“ oder „Ofen vorheizen, 45 bis 60 Minuten vor
+*Backen*“. Beim Planen legt die App sie innerhalb dieser Spanne möglichst nah ans Ideal, aber
+nicht in die Nachtruhe. Sie stehen eingerückt vor ihrem Schritt in der Zeitleiste und als dünne
+zweite Spur in der Übersichtsleiste. Beim Backen bekommt jede Nebenaufgabe einen eigenen Wecker mit
+*Erledigt* und *+15 min* und rutscht mit, wenn sich ihr Schritt verschiebt.
+
 **Zutaten**: Unter jedem Handgriff öffnet *Zutaten zuordnen* die Zutatenliste des Rezepts zum
 Antippen. Beim Backen stehen die gewählten Zutaten beim Handgriff, im Wecker und während der
 Wartezeit davor schon als „Schon bereitlegen“. Hast du in Mealie Zutaten mit Anweisungen
@@ -121,9 +130,9 @@ verknüpft, übernimmt die App das von selbst; Claude ordnet sie beim Vorschlag 
 **Mit Claude** *(freiwillig)*: Hinterlegst du in den Einstellungen unter *Claude* einen eigenen
 Anthropic-API-Schlüssel (platform.claude.com → API Keys), fragt die App beim ersten Öffnen eines
 Rezepts ohne Plan: *Backplan mit Claude erstellen?* Claude liest Name, Zutaten und Anleitung und
-schlägt Handgriffe, Wartezeiten mit Spanne und Zwischengriffe vor (Modell Claude Opus 5.6). Dabei
-achtet Claude darauf, dass der Ofen 45 bis 60 Minuten vor dem Backen vorheizt, und fügt den Schritt
-*Ofen vorheizen* ein, wenn das Rezept ihn nicht nennt. Der
+schlägt Handgriffe, Wartezeiten mit Spanne und Zwischengriffe vor (Modell Claude Opus 5.6). Quellstück,
+Kochstück und Vorheizen legt Claude als Nebenaufgaben an. Das Vorheizen kommt immer dazu, auch wenn
+das Rezept es nicht nennt: 45 bis 60 Minuten vor dem Backen. Der
 Vorschlag landet im Editor, ist noch nicht gespeichert und lässt sich frei ändern; *Mit Claude*
 oben im Editor holt jederzeit einen neuen. Dabei geht nur der Rezepttext an Anthropic, die Kosten
 (meist wenige Cent je Plan) laufen über dein Anthropic-Konto. Ohne Schlüssel bleibt alles wie

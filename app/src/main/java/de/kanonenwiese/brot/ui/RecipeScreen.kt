@@ -124,11 +124,12 @@ private fun PlanCard(recipe: Recipe, onEditPlan: () -> Unit, onPlan: () -> Unit)
 
 @Composable
 fun PlanSummary(plan: BakePlan) {
-    val min = plan.total { it.min }
-    val max = plan.total { it.max }
+    // Side tasks before the first step count to the total.
+    val min = plan.total { it.min } + plan.leadIn { it.min }
+    val max = plan.total { it.max } + plan.leadIn { it.max }
     Text(
         buildString {
-            append("Gesamt ${formatDuration(plan.total())}")
+            append("Gesamt ${formatDuration(plan.total() + plan.leadIn())}")
             if (min != max) append(" (${formatDuration(min)} bis ${formatDuration(max)})")
             append(" · Handgriffe ${formatDuration(plan.handsOn)}")
         },
@@ -137,6 +138,20 @@ fun PlanSummary(plan: BakePlan) {
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         plan.steps.forEachIndexed { i, step ->
+            step.before.forEach { t ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("↳", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.weight(1f)) {
+                        Text("Nebenbei: ${t.name}")
+                        Text(
+                            "${waitRange(t.wait)} vor „${step.name}“",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(formatDuration(t.active), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${i + 1}.", fontWeight = FontWeight.SemiBold)
                 Text(step.name, Modifier.weight(1f))

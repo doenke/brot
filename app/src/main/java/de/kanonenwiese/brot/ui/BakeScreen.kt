@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.kanonenwiese.brot.alarm.Alarms
 import de.kanonenwiese.brot.bake.Bake
+import de.kanonenwiese.brot.bake.SIDE
 import de.kanonenwiese.brot.bake.toSchedule
 import de.kanonenwiese.brot.data.QuietHours
 import de.kanonenwiese.brot.plan.clockOf
@@ -157,7 +158,12 @@ fun BakeScreen(id: String, onBack: () -> Unit) {
             settings?.quiet ?: QuietHours(),
             rememberNow(1000),
             onDone = { act({ b -> "Erledigt. " + Alarms.nextText(b) }) { Alarms.done(a, id, it) } },
-            onSnooze = { i -> act({ b -> "${b.plan.steps[i].name} um ${Alarms.clock(b.starts[i])}" }) { Alarms.snooze(a, id, i) } },
+            onSnooze = { i ->
+                act({ b ->
+                    if (i >= SIDE) "${b.sides[i - SIDE].name} um ${Alarms.clock(b.sideStart(i - SIDE))}"
+                    else "${b.plan.steps[i].name} um ${Alarms.clock(b.starts[i])}"
+                }) { Alarms.snooze(a, id, i) }
+            },
             onWait = { i, minutes ->
                 act({ b -> "${b.plan.steps[i].wait?.name ?: "Wartezeit"} ${formatDuration(b.waitAfter(i))}, weiter um ${Alarms.clock(b.starts[i + 1])}" }) {
                     Alarms.setWait(a, id, i, minutes)
@@ -244,6 +250,7 @@ internal fun BakeContent(
                 }
                 OverviewBar(bake.toSchedule(ZoneId.systemDefault(), quiet), quiet, emptyList())
             }
+            SideTasks(bake, now, onDone, onSnooze)
             CurrentStep(bake, now, onDone, onSnooze, onRemove, onWait, onNow)
             if (bake.current == null) review()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -251,6 +258,28 @@ internal fun BakeContent(
                 bake.plan.steps.forEachIndexed { i, s ->
                     val isDone = i < bake.done
                     val t = at(bake.starts[i])
+                    bake.sides.indices.filter { bake.sides[it].before == i }.sortedBy { bake.sideStart(it) }.forEach { k ->
+                        val sd = bake.sides[k]
+                        val st = at(bake.sideStart(k))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier.size(14.dp).clip(CircleShape)
+                                        .background(if (sd.done || isDone) BrotColors.Crust else Color(0xFFEADFCF)),
+                                )
+                            }
+                            Text(
+                                "${dayShort(st)} ${clockOf(st)}",
+                                Modifier.width(76.dp),
+                                color = BrotColors.Muted,
+                                fontSize = 14.sp,
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text("↳ ${sd.name}", color = if (sd.done || isDone) BrotColors.Muted else BrotColors.Dark, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text("nebenbei, bis ${s.name}", fontSize = 12.sp, color = BrotColors.Muted)
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
                             Modifier.size(22.dp).clip(CircleShape)
@@ -332,6 +361,44 @@ private fun CurrentStep(
                         OutlinedButton(onClick = { onSnooze(i) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
                     }
                     Hint("„Jetzt anfangen“ zieht den ganzen Plan nach vorn.")
+                }
+            }
+        }
+    }
+}
+
+/** Side tasks that are due or come up before the next step: each with its own buttons. */
+@Composable
+private fun SideTasks(bake: Bake, now: Long, onDone: (Int) -> Unit, onSnooze: (Int) -> Unit) {
+    val next = bake.current?.let { bake.starts[it] } ?: return
+    // Due ones, and the ones coming before the next step (or within the next hour).
+    val shown = bake.openSides().filter { (_, t) -> t <= maxOf(next, now + 3_600_000L) }
+    shown.forEach { (k, t) ->
+        val sd = bake.sides[k]
+        val step = bake.plan.steps[sd.before]
+        val due = t <= now
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = if (due) Color(0xFFFFF4E8) else Color.White,
+            border = BorderStroke(1.dp, if (due) BrotColors.Crust else Color(0xFFEDE3D5)),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (due) "Nebenbei jetzt dran" else "Nebenbei um ${Alarms.clock(t)} · ${untilText(t, now)}",
+                    color = if (due) BrotColors.Crust else BrotColors.Muted,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(sd.name, fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                Text(
+                    "${formatDuration(sd.active)} aktiv, danach ${sd.waitName.ifBlank { "warten" }} bis ${step.name} um ${Alarms.clock(bake.starts[sd.before])}",
+                    color = BrotColors.Muted,
+                )
+                Ingredients(sd.ingredients)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { onDone(SIDE + k) }, modifier = Modifier.height(48.dp)) { Text("Erledigt") }
+                    if (due) {
+                        OutlinedButton(onClick = { onSnooze(SIDE + k) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
+                    }
                 }
             }
         }

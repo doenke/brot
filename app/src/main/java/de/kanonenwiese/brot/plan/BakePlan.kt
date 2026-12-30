@@ -48,6 +48,22 @@ data class Folds(
     val active: Int = 2,
 )
 
+/**
+ * A side task that runs next to the main line and must be done some time before a step of it, e.g. "Quellstück
+ * ansetzen" 8–16 h before kneading, or "Ofen vorheizen" 45–60 min before baking: [active] hands-on minutes, then
+ * [wait] until the step it belongs to starts. Folds of the wait are not used.
+ */
+@Serializable
+data class SideTask(
+    val name: String,
+    val active: Int,
+    val wait: Wait,
+    val ingredients: List<String> = emptyList(),
+) {
+    /** Minutes from the start of the side task to the start of its step, with a wait of [minutes]. */
+    fun lead(minutes: Int = wait.ideal) = active + minutes
+}
+
 /** One hands-on step ("Teig kneten", 15 min) and the wait that follows it (none after the last step). */
 @Serializable
 data class PlanStep(
@@ -57,6 +73,8 @@ data class PlanStep(
     val wait: Wait? = null,
     /** Ingredients for this step, as Mealie shows them ("500 g Roggenmehl 1150"). */
     val ingredients: List<String> = emptyList(),
+    /** Side tasks to be done before this step starts (they run in parallel to the steps before it). */
+    val before: List<SideTask> = emptyList(),
 )
 
 /** The bake plan of a recipe, stored in Mealie so it is the same for everyone. */
@@ -68,7 +86,18 @@ data class BakePlan(
     /** Total time from the first step to the end of the last one, with min/ideal/max waits. */
     fun total(pick: (Wait) -> Int = Wait::ideal): Int = steps.sumOf { it.active + (it.wait?.let(pick) ?: 0) }
 
-    val handsOn get() = steps.sumOf { it.active }
+    val handsOn get() = steps.sumOf { s -> s.active + s.before.sumOf { it.active } }
+
+    /** How long side tasks reach back before the first step (ideal waits), 0 without any. */
+    fun leadIn(pick: (Wait) -> Int = Wait::ideal): Int {
+        var t = 0
+        var lead = 0
+        steps.forEachIndexed { i, s ->
+            s.before.forEach { lead = maxOf(lead, it.lead(pick(it.wait)) - t) }
+            t += s.active + (s.wait?.let(pick) ?: 0)
+        }
+        return lead
+    }
 
     /** German problems for the editor; empty = can be saved. */
     fun problems(): List<String> = buildList {
@@ -89,6 +118,14 @@ data class BakePlan(
                         add("$n: ${f.count}× ${f.name} passen nicht in die kürzeste Wartezeit.")
                     }
                 }
+            }
+            s.before.forEachIndexed { k, t ->
+                val m = "$n, vorher ${k + 1}"
+                if (t.name.isBlank()) add("$m: Name fehlt.")
+                if (t.active < 0) add("$m: Die Dauer darf nicht negativ sein.")
+                if (t.wait.min < 0) add("$m: Der Abstand darf nicht negativ sein.")
+                if (t.wait.min > t.wait.ideal || t.wait.ideal > t.wait.max) add("$m: Der Abstand braucht min ≤ ideal ≤ max.")
+                if (!t.wait.fixed && t.wait.step <= 0) add("$m: Die Schrittweite muss größer als 0 sein.")
             }
         }
     }
