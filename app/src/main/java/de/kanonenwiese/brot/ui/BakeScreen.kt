@@ -252,7 +252,7 @@ internal fun BakeContent(
             }
             SideTasks(bake, now, onDone, onSnooze)
             CurrentStep(bake, now, onDone, onSnooze, onRemove, onWait, onNow)
-            if (bake.current == null) review()
+            if (bake.finished) review()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Alle Schritte", style = MaterialTheme.typography.titleMedium)
                 bake.plan.steps.forEachIndexed { i, s ->
@@ -323,6 +323,14 @@ private fun CurrentStep(
     Surface(shape = RoundedCornerShape(20.dp), color = Color.White, border = BorderStroke(1.dp, Color(0xFFEDE3D5))) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val i = bake.current
+            if (bake.inOven) {
+                Text("Im Ofen · raus um ${Alarms.clock(bake.end)}", color = BrotColors.Crust, fontWeight = FontWeight.SemiBold)
+                BigCountdown(bake.end - now)
+                Text(bake.plan.steps[bake.size - 1].name, fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                Button(onClick = { onDone(bake.size) }, modifier = Modifier.height(48.dp)) { Text("Ist raus") }
+                Hint("Wenn die Zeit um ist, klingelt der Wecker: Brot aus dem Ofen.")
+                return@Column
+            }
             if (i == null) {
                 Text("Fertig – guten Appetit!", fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                 Text("Gut auskühlen lassen, bevor du anschneidest.", color = BrotColors.Muted)
@@ -342,10 +350,11 @@ private fun CurrentStep(
                     )
                     StepTitle(bake, i)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = { onDone(i) }, modifier = Modifier.height(48.dp)) { Text("Erledigt") }
+                        Button(onClick = { onDone(i) }, modifier = Modifier.height(48.dp)) { Text(Alarms.doneLabel(bake, i)) }
                         OutlinedButton(onClick = { onSnooze(i) }, modifier = Modifier.height(48.dp)) { Text("+${Alarms.SNOOZE_MINUTES} min") }
                     }
-                    Hint("„Erledigt“ plant den Rest ab jetzt neu. „+${Alarms.SNOOZE_MINUTES} min“ schiebt diesen und alle folgenden Schritte.")
+                    if (i == bake.size - 1) Hint("„Im Ofen“ startet die Backzeit ab jetzt – am Ende klingelt der Wecker zum Rausholen.")
+                    else Hint("„Erledigt“ plant den Rest ab jetzt neu. „+${Alarms.SNOOZE_MINUTES} min“ schiebt diesen und alle folgenden Schritte.")
                 }
                 waiting -> RunningWait(bake, i - 1, now, onWait, onNow, onSnooze)
                 else -> {
@@ -519,7 +528,8 @@ internal fun BakeTile(bake: Bake, now: Long, onClick: () -> Unit) {
             Text(bake.recipeName, color = BrotColors.Ground, fontWeight = FontWeight.SemiBold)
             val i = bake.current
             Text(
-                if (i == null) "Fertig – guten Appetit!"
+                if (bake.inOven) "Im Ofen · raus um ${Alarms.clock(bake.end)} (${untilText(bake.end, now)})"
+                else if (i == null) "Fertig – guten Appetit!"
                 else "${bake.plan.steps[i].name} · ${Alarms.clock(bake.starts[i])} (${untilText(bake.starts[i], now)})",
                 color = Color(0xFFF2B583),
                 fontSize = 14.sp,

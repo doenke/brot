@@ -100,11 +100,18 @@ class BakeTest {
         assertEquals(listOf(3 to ms(14, 10)), b.alarms(ms(13, 30)))
     }
 
-    @Test fun lastDoneFinishes() {
-        val b = bake.markDone(0, ms(9, 15)).markDone(1, ms(12, 25)).markDone(2, ms(14))
+    @Test fun lastDoneMeansInTheOvenUntilTheEndAlarm() {
+        val inOven = bake.markDone(0, ms(9, 15)).markDone(1, ms(12, 25)).markDone(2, ms(14))
+        // Baking runs from 14:00; the alarm to take the bread out is still to come.
+        assertTrue(inOven.inOven)
+        assertTrue(!inOven.finished)
+        assertEquals(null, inOven.current)
+        val end = ms(14) + inOven.plan.steps[2].active * 60_000L
+        assertEquals(end, inOven.end)
+        assertEquals(listOf(3 to end), inOven.alarms(ms(14)))
+        // "Ist raus" ends it.
+        val b = inOven.markDone(3, end)
         assertTrue(b.finished)
-        assertEquals(null, b.current)
-        assertEquals(ms(14), b.end)
         assertEquals(emptyList<Pair<Int, Long>>(), b.alarms(ms(10)))
     }
 

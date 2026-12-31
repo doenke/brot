@@ -61,7 +61,8 @@ ablesen. Neue Ordner der App in `paths` ergänzen. Nach einem Push dem Nutzer di
 - `bake/Bake.kt` – laufender Backvorgang (Plan-Kopie, Wartezeiten, Startzeit je Schritt in ms, `done`):
   `markDone` (Rest ab jetzt neu), `snooze`, `setWait`/`bringForward` (ändern die Wartezeit davor über `moveTo`),
   `preAlarms(now, lead)`, `reached` (Wecker ging los), `alarms(now)` (Index == size ist
-  „Brot fertig“). Lernen: `sourcePlan` + `source` (ausgeschriebener Schritt → Planschritt), `doneAt` (Zeit von
+  „Brot fertig“). `markDone(letzter)` = „Im Ofen“ (`inOven`: Backzeit ab jetzt, End-Wecker bleibt), `markDone(size)` =
+  „Ist raus“ (`finished`). Lernen: `sourcePlan` + `source` (ausgeschriebener Schritt → Planschritt), `doneAt` (Zeit von
   „Erledigt“), `actualWaits()`, `BakePlan.learnFrom`; „Wie war's?“ (`ReviewCard` in `BakeScreen`) trägt per
   `MealieClient.markMade` in Mealies Timeline ein (`POST /api/recipes/timeline/events`, `PATCH …/last-made`;
   nicht gegen echtes Mealie getestet). Nebenaufgaben: `sides: List<BakeSide>` (`lead` Minuten vor `starts[before]`, wandern mit), Wecker-Index

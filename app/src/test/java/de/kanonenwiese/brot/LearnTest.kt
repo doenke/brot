@@ -52,7 +52,9 @@ class LearnTest {
         b = b.markDone(1, ms(9, 57)) // fold 1
         b = b.markDone(2, ms(10, 37)) // fold 2
         b = b.markDone(3, ms(12, 10)) // shaped at 12:00–12:10: Stockgare 9:15–12:00 = 2 h 45
-        b = b.markDone(4, ms(13, 55)) // baked 13:10–13:55: Stückgare 12:10–13:10 = 1 h
+        b = b.markDone(4, ms(13, 10)) // into the oven 13:10 (baking 45 min): Stückgare 12:10–13:10 = 1 h
+        assertTrue(b.inOven)
+        b = b.markDone(5, ms(13, 55)) // out
         assertTrue(b.finished)
         val learned = b.actualWaits()
         assertEquals(listOf(ActualWait(0, "Stockgare", 120, 165), ActualWait(1, "Stückgare", 60, 60)), learned)

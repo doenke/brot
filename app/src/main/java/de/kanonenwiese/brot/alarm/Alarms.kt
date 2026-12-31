@@ -217,7 +217,7 @@ object Alarms {
                             if (s.ingredients.isEmpty()) "" else "\n" + s.ingredients.joinToString("\n") { "· $it" },
                     ),
                 )
-                .addAction(0, "Erledigt", broadcast(context, ACTION_DONE, bake.id, step))
+                .addAction(0, doneLabel(bake, step), broadcast(context, ACTION_DONE, bake.id, step))
                 .addAction(0, "+$SNOOZE_MINUTES min", broadcast(context, ACTION_SNOOZE, bake.id, step))
         }
         val content = if (side != null) {
@@ -241,7 +241,7 @@ object Alarms {
                 "${bake.recipeName} · ${formatDuration(s.active)}. $next".trim(),
                 s.ingredients,
                 listOf(
-                    "Erledigt" to broadcast(context, ACTION_DONE, bake.id, step),
+                    doneLabel(bake, step) to broadcast(context, ACTION_DONE, bake.id, step),
                     "+$SNOOZE_MINUTES min" to broadcast(context, ACTION_SNOOZE, bake.id, step),
                 ),
             )
@@ -281,6 +281,9 @@ object Alarms {
         NotificationManagerCompat.from(context).notify(notificationId(bake.id), n)
     }
 
+    /** "Im Ofen" for the last step (its alarm rings again when the bread must come out), else "Erledigt". */
+    fun doneLabel(bake: Bake, step: Int) = if (step == bake.size - 1) "Im Ofen" else "Erledigt"
+
     /** Opens the system settings of the notification channels (sound, vibration). */
     fun channelSettings(context: Context): Intent =
         Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -288,6 +291,7 @@ object Alarms {
 
     /** "Weiter um 14:30: Formen" / "Fertig um 16:20". */
     fun nextText(bake: Bake): String {
+        if (bake.inOven) return "Im Ofen bis ${clock(bake.end)}"
         val i = bake.current ?: return "Fertig."
         return "Weiter um ${clock(bake.starts[i])}: ${bake.plan.steps[i].name}"
     }

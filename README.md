@@ -164,6 +164,9 @@ wie bei einer Wecker-App, am Ende noch einmal für „Brot fertig“: der Weckto
 über die Wecker-Lautstärke (auch wenn das Handy auf lautlos steht) und vibriert, bis du einen
 Knopf drückst, die App öffnest oder die Benachrichtigung wegwischst, höchstens 10 Minuten.
 
+- **Im Ofen**: Beim letzten Schritt heißt der Knopf *Im Ofen*. Die Backzeit läuft ab dann, der
+  Countdown zeigt „Im Ofen · raus um 14:45“, und am Ende klingelt der Wecker: Brot aus dem Ofen.
+  Ist es früher fertig, beendet *Ist raus* den Backvorgang.
 - **Erledigt** in der Benachrichtigung oder in der App: die Wartezeit danach beginnt jetzt, alle
   weiteren Wecker rücken mit.
 - **+15 min**: dieser und alle folgenden Handgriffe eine Viertelstunde später.

@@ -15,6 +15,9 @@ import de.kanonenwiese.brot.bake.Bake
 internal data class LiveState(val title: String, val text: String, val `when`: Long, val countDown: Boolean)
 
 internal fun liveState(bake: Bake, now: Long): LiveState? {
+    if (bake.inOven) {
+        return LiveState("Im Ofen · ${bake.recipeName}", "Raus um ${Alarms.clock(bake.end)}", bake.end, countDown = true)
+    }
     val i = bake.current ?: return null
     val start = bake.starts[i]
     val step = bake.plan.steps[i]

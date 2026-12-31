@@ -96,6 +96,9 @@ data class Bake(
     /** Index of the step that is due or comes next; null when all are done. */
     val current: Int? get() = done.takeIf { it < size && !finished }
 
+    /** The last step (baking) has been started and the bread is still in the oven: the end alarm is to come. */
+    val inOven: Boolean get() = done == size && !finished
+
     fun activeEnd(i: Int) = starts[i] + plan.steps[i].active * MINUTE
     fun waitAfter(i: Int) = if (plan.steps[i].wait == null) 0 else waits[i]
 
@@ -105,10 +108,15 @@ data class Bake(
     /** Step [i] is finished at [now]: the wait after it starts now, later steps move accordingly. */
     fun markDone(i: Int, now: Long): Bake {
         if (i >= SIDE) return sideDone(i - SIDE, now)
+        // "Ist raus": the bread came out of the oven (before the end alarm).
+        if (i == size && inOven) return copy(finished = true)
         if (i < done || i >= size) return this
         val at = List(size) { doneAt.getOrNull(it) }.toMutableList().also { it[i] = now }
         if (i == size - 1) {
-            return copy(done = size, finished = true, starts = retime(starts, i, now - plan.steps[i].active * MINUTE), doneAt = at)
+            // "Im Ofen": baking runs from now; the end alarm rings when it has to come out. For learning, the step
+            // counts as done when the baking time is over.
+            at[i] = now + plan.steps[i].active * MINUTE
+            return copy(done = size, starts = retime(starts, i, now), doneAt = at)
         }
         return copy(done = i + 1, starts = retime(starts, i + 1, now + waitAfter(i) * MINUTE), doneAt = at)
     }
